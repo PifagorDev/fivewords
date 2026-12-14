@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "title": "Five Words — a secret without a link",
+    "description": "A secret without a link: five words instead of a URL. Encrypted in your browser; the message disappears after it's read.",
+    "aboutTitle": "How it works — Five Words",
+    "offlineTitle": "You're offline — Five Words"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "brand": {
+    "name": "Five Words",
+    "tag": "A secret without a link"
+  },
+  "a11y": {
+    "chest": "Locked chest",
+    "close": "Close"
+  },
+  "home": {
+    "title": "Send a secret in five words",
+    "subtitle": "Paste your text, get five words, and share them with the recipient. No accounts, no links.",
+    "send": "Send",
+    "receive": "Receive",
+    "last": "Last sent message",
+    "install": "Install app",
+    "note": "The recipient enters these words on this same site. Encryption happens on your device; the server only sees unreadable encrypted data."
+  },
+  "send": {
+    "title": "What are you sending?",
+    "placeholder": "Paste a link, a password, or any text you want to send",
+    "textAria": "Text",
+    "ttlLabel": "Expires in",
+    "counter": "{bytes} / {max} bytes",
+    "ttl": {
+      "h1": "1 hour",
+      "h24": "24 hours",
+      "d7": "7 days"
+    },
+    "seal": "Seal message",
+    "back": "Back"
+  },
+  "wait": {
+    "sealTitle": "Sealing",
+    "sealText": "Encrypting on your device",
+    "openTitle": "Opening",
+    "openText": "Decrypting on your device"
+  },
+  "sealed": {
+    "title": "Done. Share these words",
+    "note": "These words are shown only once and aren't stored on this device.",
+    "copy": "Copy words",
+    "pill": {
+      "waiting": "Waiting for the recipient",
+      "read": "Read",
+      "gone": "Deleted",
+      "expired": "Expired"
+    },
+    "hint": "Share the words any way you like. The recipient enters them on this same site — the message disappears after it is opened.",
+    "delete": "Delete now",
+    "again": "New message",
+    "donate": "Buy the author a coffee"
+  },
+  "recv": {
+    "title": "Enter the words",
+    "hint": "Paste all five at once or type them one by one.",
+    "hintStrong": "The order of the words matters.",
+    "word1": "Word 1",
+    "word2": "Word 2",
+    "word3": "Word 3",
+    "word4": "Word 4",
+    "word5": "Word 5",
+    "mixed": "The words are in different languages. Use one list: Russian or English.",
+    "detectedRu": "Russian words detected.",
+    "detectedEn": "English words detected.",
+    "invalid": "Words can only contain Russian or English letters.",
+    "filled": "Entered {count} of {total}",
+    "paste": "Paste from clipboard",
+    "open": "Open",
+    "back": "Back"
+  },
+  "notfound": {
+    "title": "Not found or already read",
+    "text": "Check the words and their order, or ask the sender to send them again.",
+    "retry": "Try again",
+    "home": "Home"
+  },
+  "slow": {
+    "title": "Too many attempts",
+    "text": "Wait a moment and try again. This helps protect against word guessing.",
+    "wait": "Wait",
+    "retry": "Try again"
+  },
+  "opened": {
+    "title": "Message",
+    "copy": "Copy text",
+    "note": "This message has already been deleted. The server never had your text — only encrypted data, and that's been deleted too. Copy or save the text now: it's no longer on the site.",
+    "close": "Close",
+    "donate": "Buy the author a coffee"
+  },
+  "expired": {
+    "title": "Expired",
+    "text": "The message is no longer stored on the server. Ask the sender to send a new one.",
+    "home": "Home"
+  },
+  "unsupported": {
+    "title": "Device not supported",
+    "text": "This browser is missing features needed to handle a secret securely. Open the site on another device or in a modern browser.",
+    "why": "Why?",
+    "home": "Home"
+  },
+  "memory": {
+    "title": "Not enough memory",
+    "text": "This device doesn't have enough memory to protect the secret. Try another device or close some apps.",
+    "home": "Home"
+  },
+  "offlineScreen": {
+    "title": "You're offline",
+    "text": "Connect to the internet to send or receive a secret. The words and text you entered are still on your device.",
+    "retry": "Try again"
+  },
+  "footer": {
+    "licenseBefore": "Source code is licensed under the",
+    "licenseAfter": ".",
+    "about": "How it works",
+    "repository": "Repository",
+    "repositoryTitle": "Open the project repository on GitHub",
+    "repositoryAria": "Project repository on GitHub",
+    "support": "Donate"
+  },
+  "aboutSheet": {
+    "title": "How it works",
+    "desc": "What the server stores, what it doesn't store, and what the service can't do.",
+    "loading": "Loading…",
+    "error": "Couldn't load the text.",
+    "openPage": "Open the page"
+  },
+  "donateSheet": {
+    "title": "Buy the author a coffee",
+    "desc": "The service is free and has no ads. If it helped you, you can support the project directly — no middlemen.",
+    "tabsAria": "Coins",
+    "prev": "Scroll coins left",
+    "next": "Scroll coins right",
+    "qrAlt": "QR code for the {name} address",
+    "tabAria": "{name}, {network} network",
+    "copy": "Copy address",
+    "note": "You can verify the addresses in the repository README. Thank you!",
+    "warnings": {
+      "usdt": "Send only USDT on the TRON (TRC-20) network. Coins sent on another network cannot be recovered.",
+      "btc": "Send only Bitcoin (BTC) on the Bitcoin network.",
+      "gram": "Send only Gram (GRAM) on the TON (The Open Network) network.",
+      "sol": "Send only Solana (SOL) on the Solana network.",
+      "xmr": "Send only Monero (XMR) on the Monero network. No payment ID is needed.",
+      "ltc": "Send only Litecoin (LTC) on the Litecoin network."
+    }
+  },
+  "about": {
+    "intro": "You write the text; the site encrypts it right in your browser and turns it into five words. The words are the key. The server never sees the words or the text.",
+    "storesTitle": "What the server stores",
+    "stores": "The message address (32 bytes), unreadable ciphertext, its lifetime, and the hash of the revocation token. That's enough to deliver the message once and then delete it.",
+    "notStoresTitle": "What the server doesn't store",
+    "notStores": "The words, the key, the plaintext, or IP addresses on disk. API requests aren't logged, and access logs are disabled.",
+    "importantTitle": "Things to keep in mind",
+    "important1": "If someone intercepts the words and opens the message first, the recipient sees “Not found or already read”, and the sender sees “Read”. That's how you know the channel you used to pass the words has been compromised.",
+    "important2": "The service doesn't protect against an infected device or against interception of the words themselves. The operating system's clipboard history may keep copied words or text — keep that in mind.",
+    "important3": "The browser loads the encryption code from this site, with no external CDNs. The source code is available for review.",
+    "devicesTitle": "Device support",
+    "devices": "iOS 16+ and Android 10+ (3 GB of RAM or more recommended). iPhone 7 / iOS 15 isn't supported: it lacks the required WebAssembly capability under a strict security policy.",
+    "home": "Home"
+  },
+  "offlinePage": {
+    "title": "You're offline",
+    "text": "Connect to the internet to send or receive a secret. The words and text weren't sent anywhere.",
+    "retry": "Try again"
+  },
+  "toasts": {
+    "copyFailed": "Couldn't copy. Select the text and copy it manually.",
+    "statusFailed": "Couldn't check the status",
+    "rateLimited": "Too many attempts. Wait a moment and try again.",
+    "overloaded": "The service is at capacity. Try again later.",
+    "createFailed": "Couldn't create the message. Try again.",
+    "sealFailed": "Couldn't seal the message. Check your connection and try again.",
+    "deleted": "Message deleted",
+    "deleteFailed": "Couldn't delete the message",
+    "noConnection": "No connection. Try again.",
+    "openFailed": "Couldn't open the message. Try again.",
+    "clipboardEmpty": "The clipboard is empty",
+    "pasteHint": "Press and hold in the field, then tap “Paste”",
+    "wordsCopied": "Words copied",
+    "wordsFailed": "Couldn't load the word list",
+    "textCopied": "Text copied",
+    "stillOffline": "Still no connection",
+    "addressCopied": "Address copied",
+    "copyAddressFailed": "Couldn't copy. Select the address and copy it manually.",
+    "wordLanguage": "The words must all be in the same language."
+  }
+}

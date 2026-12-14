@@ -1,0 +1,29 @@
+{
+  "_comment": "Пример конфига донатов. Реальные адреса вписывает владелец, только публичные. Копировать из кошелька, не набирать руками. Дублировать в README.",
+  "coins": [
+    {
+      "id": "usdt-tron",
+      "tab": "USDT · TRON",
+      "name": "USDT",
+      "network": "TRON (TRC-20)",
+      "address": "ЗАМЕНИТЬ",
+      "warning": "Отправляй только USDT в сети TRON (TRC-20). Монеты, отправленные в другую сеть, не вернуть."
+    },
+    {
+      "id": "gram",
+      "tab": "GRAM",
+      "name": "Gram",
+      "network": "TON",
+      "address": "ЗАМЕНИТЬ",
+      "warning": "Отправляй только Gram (GRAM) в сети TON (The Open Network)."
+    },
+    {
+      "id": "btc",
+      "tab": "BTC",
+      "name": "Bitcoin",
+      "network": "Bitcoin",
+      "address": "ЗАМЕНИТЬ",
+      "warning": "Отправляй только Bitcoin (BTC) в сети Bitcoin."
+    }
+  ]
+}

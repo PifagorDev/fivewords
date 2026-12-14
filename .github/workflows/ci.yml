@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# CI: Node 24 и 26, MariaDB 11.4, формат, линт, тесты, E2E и аудит зависимостей.
+# DB_PASSWORD и SERVER_SECRET ниже — тестовые заглушки для CI; боевых значений
+# в репозитории нет.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DB_NAME: sunduk
+  DB_USER: sunduk_app
+  DB_PASSWORD: ci-only-password
+  SERVER_SECRET: 0123456789abcdefghijklmnopqrstuvwxyzABCDEFG
+  MARIADB_ROOT_PASSWORD: root
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_ROOT_HOST: '%'
+          MARIADB_DATABASE: sunduk
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Зависимости
+        run: npm ci
+
+      # Тесты читают .env из корня, как и локальный сервер.
+      - name: Тестовый .env
+        run: |
+          cat > .env <<'EOF'
+          HOST=127.0.0.1
+          PORT=3000
+          APP_LANG=ru
+          TRUST_PROXY=false
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_NAME=sunduk
+          DB_USER=sunduk_app
+          DB_PASSWORD=ci-only-password
+          DB_POOL_SIZE=10
+          MAX_SECRETS=50000
+          SERVER_SECRET=0123456789abcdefghijklmnopqrstuvwxyzABCDEFG
+          EOF
+
+      # Скрипт создаёт пользователя и применяет schema.sql + grants.sql
+      # через mysql2 — без apt и клиента MariaDB.
+      - name: Схема и права БД
+        run: node scripts/ci-db-setup.mjs
+
+      - name: Формат
+        run: npm run format:check
+
+      - name: Линт
+        run: npm run lint
+
+      - name: Тесты
+        run: npm test
+
+      - name: Проверка списка слов
+        run: npm run words:validate
+
+      - name: Chromium для E2E
+        if: matrix.node == 26
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E
+        if: matrix.node == 26
+        run: npm run test:e2e
+
+  audit:
+    name: Аудит зависимостей
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+      - run: npm audit --audit-level=high

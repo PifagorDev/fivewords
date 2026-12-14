@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+/vendor/
+
+# Build output and caches
+dist/
+build/
+.cache/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Большой исходный частотный список: в репозитории лежит производный
+# words/source/noun_frequencies.txt, а ru_full.txt скачивается по README.
+words/source/ru_full.txt
+
+# Logs and local runtime files
+*.log
+*.pid
+*.seed
+*.tmp
+
+# Playwright artifacts
+test-results/
+playwright-report/
+blob-report/
+
+# Local tooling
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

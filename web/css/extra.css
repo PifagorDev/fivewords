@@ -1,0 +1,362 @@
+/* Дополнения сервиса к дизайн-пакету: новые состояния и ссылки-кнопки. */
+.icon-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.big {
+  font-family: 'Onest', system-ui, sans-serif;
+}
+a.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.pill[data-s='expired'] b {
+  background: var(--mut);
+  animation: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.small .flink {
+  min-height: 36px;
+}
+
+/* Иконки действий: одна сетка 20×20, штрих 1.7, цвет наследуется от кнопки. */
+.btn-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.92;
+}
+.ghost .btn-icon {
+  opacity: 0.72;
+}
+.btn:disabled .btn-icon {
+  opacity: 0.55;
+}
+.link .btn-icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.72;
+}
+.link:hover .btn-icon {
+  opacity: 1;
+}
+
+/* Выбранная монета: мягкая тень вместо второго градиента. */
+.tabs button[aria-selected='true'] {
+  box-shadow: 0 10px 24px -14px var(--glow);
+}
+
+/* «Как это устроено»: шапка шторки закреплена, длинный текст прокручивается отдельно. */
+.sheet--about .sh-p {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.sheet--about .sh-top {
+  flex: none;
+  padding: 20px 20px 14px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--line);
+}
+.sheet--about .sh-top .small {
+  margin-top: 10px;
+}
+.sheet--about .sh-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mut) transparent;
+}
+.sheet--about .sh-body::-webkit-scrollbar {
+  width: 8px;
+}
+.sheet--about .sh-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sheet--about .sh-body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: var(--mut);
+  background-clip: content-box;
+  opacity: 0.35;
+}
+.sheet--about .sh-body::-webkit-scrollbar-thumb:hover {
+  background-color: var(--a2);
+  opacity: 0.7;
+}
+.sheet--about .sh-body h3 {
+  margin: 6px 0 0;
+  font:
+    500 18px/1.3 'Unbounded',
+    'Onest',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+.sheet--about .sh-body h3:first-child {
+  margin-top: 0;
+}
+.sheet--about .sh-body p {
+  font-size: 15px;
+  line-height: 1.55;
+}
+.sheet--about .sh-body a {
+  color: var(--a1);
+}
+.sheet--about .sh-body .flink {
+  min-height: 44px;
+}
+
+/* Донаты: одна строка с горизонтальной лентой монет и подписями сети. */
+.sheet--donate .sh-h h2 {
+  font-size: clamp(18px, 5vw, 22px);
+  line-height: 1.15;
+}
+.donate-tabs-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.donate-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  --donate-fade-left: 0px;
+  --donate-fade-right: 18px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--donate-fade-left),
+    #000 calc(100% - var(--donate-fade-right)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--donate-fade-left),
+    #000 calc(100% - var(--donate-fade-right)),
+    transparent 100%
+  );
+}
+.donate-tabs.is-scrollable {
+  --donate-fade-left: 18px;
+}
+.donate-tabs.is-at-start {
+  --donate-fade-left: 0px;
+}
+.donate-tabs.is-at-end {
+  --donate-fade-right: 0px;
+}
+.donate-tabs::-webkit-scrollbar {
+  display: none;
+}
+.donate-tabs .donate-tab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 112px;
+  min-height: 54px;
+  padding: 6px 10px;
+  text-align: left;
+  scroll-snap-align: start;
+}
+.coin-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.coin-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.coin-name {
+  font:
+    600 15px/1.05 'Onest',
+    system-ui,
+    sans-serif;
+}
+.coin-net {
+  color: var(--mut);
+  font:
+    500 10px/1.1 'Onest',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  opacity: 0.82;
+  white-space: nowrap;
+}
+.donate-tabs .donate-tab[aria-selected='true'] .coin-net {
+  color: #fff;
+  opacity: 0.86;
+}
+.donate-arrow {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: var(--mut);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.donate-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.donate-arrow[hidden] {
+  display: none;
+}
+.sheet--donate .sh-p {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mut) transparent;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.sheet--donate .sh-p::-webkit-scrollbar {
+  width: 8px;
+}
+.sheet--donate .sh-p::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sheet--donate .sh-p::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: var(--mut);
+  background-clip: content-box;
+  opacity: 0.35;
+}
+.sheet--donate .sh-p::-webkit-scrollbar-thumb:hover {
+  background-color: var(--a2);
+  opacity: 0.7;
+}
+.qr img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 1px;
+}
+.foot-links .flink {
+  gap: 3px;
+  padding: 0 4px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.foot-links .flink:hover:not(:disabled) {
+  color: var(--text);
+}
+.flink-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  opacity: 0.8;
+}
+.foot-links .flink:hover:not(:disabled) .flink-icon {
+  opacity: 1;
+}
+.flink:disabled {
+  opacity: 0.5;
+  cursor: default;
+  text-decoration: none;
+}
+.link--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.link--icon[hidden] {
+  display: none;
+}
+.link-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  opacity: 0.8;
+}
+.link--icon:hover .link-icon {
+  opacity: 1;
+}
+
+/* Переключатель языка: компактный сегмент в шапке, зоны нажатия не меньше 44 px. */
+.lang-switch {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--chip);
+}
+.lang-switch button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mut);
+  font:
+    600 11px/1 'Onest',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+.lang-switch button:hover {
+  color: var(--text);
+}
+.lang-switch button[aria-pressed='true'] {
+  background: linear-gradient(135deg, var(--a1), var(--a3));
+  color: #fff;
+}
+.lang-switch button:focus-visible {
+  outline: 2px solid var(--a1);
+  outline-offset: 2px;
+}

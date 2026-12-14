@@ -1,0 +1,17 @@
+<!-- Сундук: вставлять в страницу inline (не как img). Состояния через data-state: idle, sealing, sealed, opening, opened, notfound -->
+<svg id="chest" class="chest" data-state="idle" viewBox="0 0 200 190" role="img" aria-label="Сундук с замком">
+    <defs>
+      <radialGradient id="gl" cx="50%" cy="55%" r="50%"><stop offset="0" class="st-glow"/><stop offset="1" class="st-glow0"/></radialGradient>
+      <linearGradient id="bd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="st-a1"/><stop offset="1" class="st-a2"/></linearGradient>
+      <linearGradient id="ld" x1="0" y1="1" x2="1" y2="0"><stop offset="0" class="st-a2"/><stop offset="1" class="st-a1"/></linearGradient>
+      <linearGradient id="lk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="st-a3"/><stop offset="1" class="st-a2"/></linearGradient>
+    </defs>
+    <ellipse class="glow" cx="100" cy="112" rx="94" ry="80" fill="url(#gl)"/>
+    <ellipse cx="100" cy="172" rx="58" ry="7" fill="#000" opacity=".16"/>
+    <g class="card"><rect x="68" y="34" width="64" height="40" rx="9" fill="#fff"/><rect x="78" y="46" width="44" height="4" rx="2" class="f-a2"/><rect x="78" y="56" width="30" height="4" rx="2" class="f-a1"/></g>
+    <rect x="40" y="96" width="120" height="66" rx="12" fill="url(#bd)"/>
+    <rect x="92" y="96" width="16" height="66" fill="#fff" opacity=".16"/>
+    <g class="lid"><path d="M36 100V84Q36 56 66 56H134Q164 56 164 84V100Z" fill="url(#ld)"/><rect x="92" y="56" width="16" height="44" fill="#fff" opacity=".18"/></g>
+    <g class="lock"><path class="shackle" d="M91 108V98a9 9 0 0 1 18 0V108" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="86" y="106" width="28" height="24" rx="7" fill="url(#lk)"/><circle cx="100" cy="116" r="3.4" fill="#06303a" opacity=".85"/><rect x="98.6" y="117" width="2.8" height="7" rx="1.4" fill="#06303a" opacity=".85"/></g>
+    <g class="sp"><circle class="f-a3 k0" cx="34" cy="58" r="2.6"/><circle class="f-a2 k1" cx="170" cy="70" r="2.2"/><circle class="f-a1 k2" cx="150" cy="30" r="2.4"/></g>
+  </svg>

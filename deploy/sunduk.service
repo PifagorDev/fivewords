@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# systemd-юнит «Пять слов» (Five Words): /etc/systemd/system/sunduk.service
+#
+# Приложение работает под системным пользователем sunduk без shell и без root.
+# Секреты лежат в /etc/sunduk/sunduk.env (root:root, 0600): systemd читает файл
+# как root и передаёт окружение процессу. Каталог /opt/sunduk принадлежит
+# root:root и доступен приложению только на чтение.
+
+[Unit]
+Description=Five Words / Пять слов — сервис передачи секретов
+Documentation=file:///opt/sunduk/docs/SELF_HOST.md
+After=network-online.target mariadb.service
+Wants=network-online.target
+# Защита от бесконечного рестарта при неверной конфигурации.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=sunduk
+Group=sunduk
+WorkingDirectory=/opt/sunduk
+ExecStart=/usr/local/bin/node server/main.js
+EnvironmentFile=/etc/sunduk/sunduk.env
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+KillSignal=SIGTERM
+SyslogIdentifier=sunduk
+StandardOutput=journal
+StandardError=journal
+
+# Ограничения: приложение не пишет в свои файлы, не требует root,
+# не видит домашние каталоги и устройства.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+UMask=0077
+# В памяти процесса бывают расшифрованные данные: core-дампы запрещены.
+LimitCORE=0
+# MemoryDenyWriteExecute намеренно НЕ включён: он ломает JIT в V8,
+# и приложение не запустится.
+
+[Install]
+WantedBy=multi-user.target

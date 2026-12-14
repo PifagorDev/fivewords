@@ -1,0 +1,54 @@
+/* Цвета и темы «Тайного сундука». Светлая тема по умолчанию, тёмная по prefers-color-scheme. */
+:root {
+  --bg1: #eaf3fb;
+  --bg2: #d6efee;
+  --surf: rgba(255, 255, 255, 0.74);
+  --text: #0c2238;
+  --mut: #4d6a82;
+  --line: rgba(12, 34, 56, 0.13);
+  --danger: #d6454b;
+  --danger-soft: rgba(214, 69, 75, 0.1);
+  --danger-line: rgba(214, 69, 75, 0.28);
+  --a1: #2f7bff;
+  --a2: #14b8c4;
+  --a3: #31c48d;
+  --chip: #fff;
+  --fld: rgba(255, 255, 255, 0.92);
+  --glow: rgba(20, 184, 196, 0.38);
+  --shd: 0 24px 60px -20px rgba(30, 90, 160, 0.35);
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg1: #071a33;
+    --bg2: #06303a;
+    --surf: rgba(16, 38, 66, 0.62);
+    --text: #eaf4ff;
+    --mut: #8fb0cc;
+    --line: rgba(160, 205, 255, 0.17);
+    --a1: #3b8cff;
+    --a2: #22d3c5;
+    --a3: #4ade9a;
+    --chip: rgba(255, 255, 255, 0.07);
+    --fld: rgba(5, 18, 36, 0.55);
+    --glow: rgba(34, 211, 197, 0.42);
+    --shd: 0 24px 70px -20px rgba(0, 0, 0, 0.6);
+  }
+}
+:root[data-theme='dark'] {
+  --bg1: #071a33;
+  --bg2: #06303a;
+  --surf: rgba(16, 38, 66, 0.62);
+  --text: #eaf4ff;
+  --mut: #8fb0cc;
+  --line: rgba(160, 205, 255, 0.17);
+  --a1: #3b8cff;
+  --a2: #22d3c5;
+  --a3: #4ade9a;
+  --chip: rgba(255, 255, 255, 0.07);
+  --fld: rgba(5, 18, 36, 0.55);
+  --glow: rgba(34, 211, 197, 0.42);
+  --shd: 0 24px 70px -20px rgba(0, 0, 0, 0.6);
+}

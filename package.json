@@ -1,0 +1,40 @@
+{
+  "name": "sunduk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Пять слов — сервис передачи секретов без ссылок и аккаунтов: пять слов вместо адреса, шифрование в браузере.",
+  "type": "module",
+  "engines": {
+    "node": "^24.0.0 || ^26.0.0"
+  },
+  "scripts": {
+    "start": "node server/main.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "test:e2e": "playwright test",
+    "words:build": "node words/scripts/build-wordlist.mjs",
+    "words:build:en": "node words/scripts/build-wordlist.mjs --lang en",
+    "words:validate": "node words/scripts/validate-wordlist.mjs",
+    "vendor:build": "node scripts/prepare-vendor.mjs",
+    "icons:build": "node scripts/build-icons.mjs",
+    "donate:build": "node scripts/build-donate.mjs"
+  },
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "qrcode": "^1.5.4"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "libsodium-wrappers-sumo": "^0.8.4",
+    "mysql2": "^3.26.1"
+  }
+}

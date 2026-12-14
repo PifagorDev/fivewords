@@ -1,0 +1,33 @@
+# Зависимости и lock-файлы
+node_modules/
+package-lock.json
+
+# Временный стенд спайка и дизайн-пакет не форматируем: это источники истины.
+design/
+docs/
+spike/
+
+# Вендорные файлы (libsodium и т.п.) появятся на этапе 4.
+web/vendor/
+
+# Сгенерированные данные донатов и статические QR.
+web/js/donate-data.js
+web/assets/donate/
+
+# Артефакты Playwright.
+test-results/
+playwright-report/
+
+# Документация, SQL и env-файлы не входят в зону Prettier.
+*.md
+*.sql
+.env.example
+LICENSE
+
+# Манифест PWA: служебный JSON, в Windows-чекауте приходит с CRLF.
+web/manifest.webmanifest
+
+# Файлы слов и исходные данные — большие, форматирование не нужно.
+words/*.txt
+words/source/
+words/en/
