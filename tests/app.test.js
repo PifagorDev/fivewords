@@ -13,9 +13,13 @@ const fakeStore = {
   delete: async () => {},
 };
 
-/** Собирает приложение с заглушкой хранилища: БД для smoke-тестов не нужна. */
-function buildTestApp() {
-  return buildApp({ store: fakeStore, serverSecret: Buffer.alloc(32, 1) });
+/**
+ * Собирает приложение с заглушкой хранилища: БД для smoke-тестов не нужна.
+ *
+ * @param {object} [options]
+ */
+function buildTestApp(options = {}) {
+  return buildApp({ store: fakeStore, serverSecret: Buffer.alloc(32, 1), ...options });
 }
 
 test('приложение собирается и отвечает 404 на неизвестный маршрут', async (t) => {
@@ -49,4 +53,33 @@ test('тело запроса больше лимита отклоняется �
   });
 
   assert.equal(response.statusCode, 413);
+});
+
+test('язык экземпляра по умолчанию передаётся в HTML как data-default-lang', async (t) => {
+  const enApp = buildTestApp({ appLang: 'en' });
+  t.after(async () => {
+    await enApp.close();
+  });
+
+  for (const url of ['/', '/about.html', '/offline.html']) {
+    const response = await enApp.inject({ method: 'GET', url });
+    assert.equal(response.statusCode, 200);
+    assert.match(response.body, /<html data-default-lang="en" /u, `${url}: нет data-default-lang`);
+  }
+
+  const ruApp = buildTestApp();
+  t.after(async () => {
+    await ruApp.close();
+  });
+  const ruRoot = await ruApp.inject({ method: 'GET', url: '/' });
+  assert.match(ruRoot.body, /<html data-default-lang="ru" /u);
+
+  // Неизвестное значение не попадает в разметку: только ru или en.
+  const badApp = buildTestApp({ appLang: '"><script>' });
+  t.after(async () => {
+    await badApp.close();
+  });
+  const badRoot = await badApp.inject({ method: 'GET', url: '/' });
+  assert.match(badRoot.body, /<html data-default-lang="ru" /u);
+  assert.equal(badRoot.body.includes('"><script>'), false);
 });

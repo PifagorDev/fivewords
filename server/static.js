@@ -63,8 +63,12 @@ function resolveSafePath(root, urlPath) {
  * API остаётся отдельным: GET /api/* сюда не попадает.
  *
  * @param {import('fastify').FastifyInstance} app
+ * @param {object} [options]
+ * @param {string} [options.appLang] - язык интерфейса по умолчанию (ru|en).
  */
-export function registerStaticRoutes(app) {
+export function registerStaticRoutes(app, { appLang = 'ru' } = {}) {
+  // Значение уходит в атрибут HTML, поэтому пропускаем только известные языки.
+  const defaultLang = appLang === 'en' ? 'en' : 'ru';
   const serve = async (request, reply) => {
     const pathname = new URL(request.url, 'http://localhost').pathname;
 
@@ -92,6 +96,12 @@ export function registerStaticRoutes(app) {
       // sw.js всегда перепроверяем: иначе браузер может час не замечать новую версию.
       const noCache = extension === '.html' || pathname === '/sw.js';
       reply.header('Cache-Control', noCache ? 'no-cache' : 'public, max-age=3600');
+      if (extension === '.html') {
+        // Язык экземпляра (APP_LANG) передаём в разметке, без отдельного API:
+        // клиент берёт его только для браузеров с неподдерживаемым языком.
+        const html = await fs.readFile(filePath, 'utf8');
+        return reply.send(html.replace('<html ', `<html data-default-lang="${defaultLang}" `));
+      }
       return reply.send(createReadStream(filePath));
     } catch {
       return reply.code(404).send({ error: 'not_found' });

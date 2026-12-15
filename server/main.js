@@ -38,6 +38,7 @@ const store = new SecretStore(pool, { maxSecrets: config.maxSecrets });
 const app = buildApp({
   logger: { level: 'info' },
   trustProxy: config.trustProxy,
+  appLang: config.appLang,
   store,
   rateLimiter: new RateLimiter(DEFAULT_RATE_LIMITS),
   serverSecret: config.serverSecret,

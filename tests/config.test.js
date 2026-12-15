@@ -71,8 +71,15 @@ test('SERVER_SECRET должен быть ровно 32 байта в base64url'
   assert.throws(() => loadConfig({ ...validEnv, SERVER_SECRET: 'a'.repeat(42) }), /SERVER_SECRET/);
 });
 
-test('неверный язык, порт и boolean отклоняются', () => {
-  assert.throws(() => loadConfig({ ...validEnv, APP_LANG: 'en' }), /APP_LANG/);
+test('APP_LANG по умолчанию en, принимает ru и en, остальные значения отклоняются', () => {
+  assert.equal(loadConfig({ ...validEnv, APP_LANG: undefined }).appLang, 'en');
+  assert.equal(loadConfig(validEnv).appLang, 'ru');
+  assert.equal(loadConfig({ ...validEnv, APP_LANG: 'en' }).appLang, 'en');
+  assert.throws(() => loadConfig({ ...validEnv, APP_LANG: 'de' }), /APP_LANG/);
+  assert.throws(() => loadConfig({ ...validEnv, APP_LANG: 'RU' }), /APP_LANG/);
+});
+
+test('неверный порт и boolean отклоняются', () => {
   assert.throws(() => loadConfig({ ...validEnv, PORT: '0' }), /PORT/);
   assert.throws(() => loadConfig({ ...validEnv, PORT: 'abc' }), /PORT/);
   assert.throws(() => loadConfig({ ...validEnv, TRUST_PROXY: 'yes' }), /TRUST_PROXY/);

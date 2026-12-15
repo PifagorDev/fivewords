@@ -1,6 +1,6 @@
 {
   "name": "sunduk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Пять слов — сервис передачи секретов без ссылок и аккаунтов: пять слов вместо адреса, шифрование в браузере.",
   "type": "module",
@@ -26,15 +26,15 @@
   "license": "AGPL-3.0-only",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.65.2",
-    "eslint": "^10.16.0",
+    "@playwright/test": "^1.66.0",
+    "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "qrcode": "^1.5.4"
   },
   "dependencies": {
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.9",
     "libsodium-wrappers-sumo": "^0.8.4",
-    "mysql2": "^3.26.1"
+    "mysql2": "^3.26.7"
   }
 }

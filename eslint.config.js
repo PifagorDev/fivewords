@@ -5,10 +5,11 @@ import globals from 'globals';
 
 export default [
   {
-    // Дизайн-пакет, вендорные файлы и артефакты сборки не линтуются.
+    // Стенд спайка и дизайн-пакет не входят в финальный код.
     ignores: [
       'node_modules/**',
       'design/**',
+      'spike/**',
       'web/vendor/**',
       'deploy/**',
       'test-results/**',

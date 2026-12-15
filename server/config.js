@@ -3,6 +3,9 @@
 import { MAX_LIVE_SECRETS_DEFAULT } from '../web/js/protocol.js';
 
 const PLACEHOLDER = 'change-me';
+// Язык интерфейса по умолчанию (APP_LANG): ru или en. Клиент использует его
+// только для браузеров с неподдерживаемым языком; список слов определяет по алфавиту.
+const APP_LANGS = Object.freeze(['ru', 'en']);
 const SERVER_SECRET_BYTES = 32;
 // 32 байта в base64url без паддинга — ровно 43 символа.
 const SERVER_SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
@@ -60,9 +63,9 @@ function readBoolean(env, name, fallback) {
  * }>}
  */
 export function loadConfig(env = process.env) {
-  const appLang = env.APP_LANG ?? 'ru';
-  if (appLang !== 'ru') {
-    throw new Error('APP_LANG: в v1 поддерживается только ru');
+  const appLang = env.APP_LANG ?? 'en';
+  if (!APP_LANGS.includes(appLang)) {
+    throw new Error('APP_LANG: ожидается ru или en');
   }
 
   const dbPassword = env.DB_PASSWORD ?? '';

@@ -18,34 +18,42 @@ let switchBound = false;
 const dictionaries = new Map();
 
 /**
- * Приводит язык браузера к поддерживаемому: только ru или en.
+ * Выбирает язык интерфейса: сохранённый выбор → язык браузера (ru/en) →
+ * язык экземпляра по умолчанию (APP_LANG из data-default-lang) → английский.
+ * Браузеры с другими языками (например, de-DE) получают язык, заданный
+ * при установке (--default-lang), а не всегда английский.
  *
- * @param {string} value
+ * @param {string|null} saved
+ * @param {string} preferred
+ * @param {string} [instanceDefault]
  * @returns {'ru'|'en'}
  */
-function normalizeLang(value) {
-  return String(value ?? '')
-    .toLowerCase()
-    .startsWith('ru')
-    ? 'ru'
-    : 'en';
+export function resolveLang(saved, preferred, instanceDefault = '') {
+  if (SUPPORTED.includes(saved)) return saved;
+  const tag = String(preferred ?? '').toLowerCase();
+  if (tag.startsWith('ru')) return 'ru';
+  if (tag.startsWith('en')) return 'en';
+  if (tag === '') return DEFAULT_LANG;
+  return SUPPORTED.includes(instanceDefault) ? instanceDefault : DEFAULT_LANG;
 }
 
 /**
- * Определяет стартовый язык: сохранённый выбор, иначе язык браузера.
+ * Определяет стартовый язык: сохранённый выбор, иначе язык браузера,
+ * иначе язык экземпляра по умолчанию.
  *
  * @returns {'ru'|'en'}
  */
 export function detectLang() {
+  let saved = null;
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (SUPPORTED.includes(saved)) return saved;
+    saved = localStorage.getItem(STORAGE_KEY);
   } catch {
     // Приватный режим: выбор не сохраняется, работаем от языка браузера.
   }
 
   const preferred = navigator.languages?.[0] ?? navigator.language ?? '';
-  return normalizeLang(preferred);
+  const instanceDefault = document.documentElement.dataset.defaultLang ?? '';
+  return resolveLang(saved, preferred, instanceDefault);
 }
 
 /**

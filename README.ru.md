@@ -64,9 +64,21 @@
 
 ## Поставить себе
 
-Один двуязычный экземпляр работает на чистом Linux VPS: Ubuntu 22.04/24.04/26.04 LTS или Debian 12/13, x86_64 или arm64, 2 ГБ RAM, 15+ ГБ SSD (рекомендуется 20 ГБ), публичный IPv4, порты 80/443, домен, systemd.
+Один двуязычный экземпляр работает на чистом Linux VPS: Ubuntu 22.04/24.04/26.04 LTS или Debian 12/13, x86_64 или arm64, 2 ГБ RAM, 15+ ГБ SSD (рекомендуется 20 ГБ), публичный IPv4, порты 80/443, домен с A-записью на сервер, systemd. Сервер должен быть чистым: существующие nginx/MariaDB не поддерживаются.
 
-Пошаговая инструкция — nginx, Let's Encrypt, MariaDB 11.4, Node.js 26, hardening systemd, проверки приватности — в **[docs/SELF_HOST.md](docs/SELF_HOST.md)**. Установщик одной командой (`install.sh`) запланирован на v1.1.
+### Установка одной командой (v1.1.0)
+
+Скачайте установщик, сверьте SHA-256 и запустите:
+
+```bash
+curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v1.1.0/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v1.1.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
+```
+
+Интерактивный мастер спросит домен и необязательный email для Let's Encrypt, покажет сводку и попросит подтверждение до любых изменений. Он установит Node.js 26, MariaDB 11.4, nginx, сертификат Let's Encrypt, systemd-сервис с hardening и правила firewall; сгенерирует случайные секреты, не выводя их; и проверит сайт, API, заголовки, права БД и логи. Релизный архив установщик скачает сам и сверит с закреплённым SHA-256. Управление: `sudo sunduk-install --update` и `sudo sunduk-install --uninstall`. Исходник установщика — [`deploy/install.sh`](deploy/install.sh); из исходников он требует `--source`, а релизный ассет — нет.
+
+Проверено в v1.1.0: Ubuntu 24.04 и Debian 12 на x86_64 (чистая установка через интерактивный мастер, обновление, откат, удаление). Debian 13 и arm64 поддерживаются установщиком, но в v1.1.0 ещё не проверялись.
+
+Пошаговая инструкция — nginx, Let's Encrypt, MariaDB 11.4, Node.js 26, hardening systemd, проверки приватности — остаётся в **[docs/SELF_HOST.md](docs/SELF_HOST.md)**.
 
 > **Снапшоты провайдера.** Установка не отключает и не проверяет автоматические снапшоты и бэкапы вашего VPS-провайдера. Если они включены, копии диска могут хранить зашифрованный блоб и метаданные дольше срока жизни секрета — открытый текст без пяти слов остаётся нечитаемым. Подробности: [docs/SELF_HOST.md](docs/SELF_HOST.md).
 
@@ -92,7 +104,7 @@
 | [PRIVACY.md](PRIVACY.md) | Что хранится, сколько, права пользователя, self-host |
 | [SECURITY.md](SECURITY.md) | Как сообщить об уязвимости |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Локальный запуск, команды, стандарты, pull request |
-| [docs/SELF_HOST.md](docs/SELF_HOST.md) | Ручная установка на VPS и чек-лист беты |
+| [docs/SELF_HOST.md](docs/SELF_HOST.md) | Установщик одной командой, ручная установка на VPS и чек-лист беты |
 | [docs/CODE_STYLE.md](docs/CODE_STYLE.md) | Стандарты кода и Definition of Done |
 | [design/DESIGN.md](design/DESIGN.md) | Правила интерфейса, состояния, доступность, прототип |
 | [CHANGELOG.md](CHANGELOG.md) | История релизов |
@@ -105,7 +117,7 @@
 npm ci
 npm run lint
 npm run format:check
-npm test            # 54 node-теста (интеграционные требуют MariaDB и .env)
+npm test            # 69 node-тестов (интеграционные требуют MariaDB и .env)
 npm run test:e2e    # Playwright Chromium
 npm run words:validate
 ```

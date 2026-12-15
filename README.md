@@ -64,9 +64,21 @@ Read more in [PRIVACY.md](PRIVACY.md) and [docs/THREAT_MODEL.md](docs/THREAT_MOD
 
 ## Self-host
 
-One bilingual instance runs on a clean Linux VPS: Ubuntu 22.04/24.04/26.04 LTS or Debian 12/13, x86_64 or arm64, 2 GB RAM, 15+ GB SSD (20 GB recommended), public IPv4, ports 80/443, a domain, systemd.
+One bilingual instance runs on a clean Linux VPS: Ubuntu 22.04/24.04/26.04 LTS or Debian 12/13, x86_64 or arm64, 2 GB RAM, 15+ GB SSD (20 GB recommended), public IPv4, ports 80/443, a domain whose A record points to the server, systemd. The server must be clean: existing nginx/MariaDB installations are not supported.
 
-The manual step-by-step guide — nginx, Let's Encrypt, MariaDB 11.4, Node.js 26, systemd hardening, privacy checks — is in **[docs/SELF_HOST.md](docs/SELF_HOST.md)**. A one-command installer (`install.sh`) is planned for v1.1.
+### One-command install (v1.1.0)
+
+Download the installer, verify its SHA-256, and run it:
+
+```bash
+curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v1.1.0/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v1.1.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
+```
+
+The interactive installer asks for your domain and an optional Let's Encrypt email, shows a summary, and asks for confirmation before changing anything. It installs Node.js 26, MariaDB 11.4, nginx, a Let's Encrypt certificate, a hardened systemd service, and firewall rules; generates random secrets without printing them; and verifies the site, API, headers, database privileges, and logs. The release archive is downloaded by the installer and verified against a pinned SHA-256. Manage the installation later with `sudo sunduk-install --update` and `sudo sunduk-install --uninstall`. The installer source is [`deploy/install.sh`](deploy/install.sh) — it requires `--source` when run from a source checkout; the pinned release asset does not.
+
+Tested in v1.1.0: Ubuntu 24.04 and Debian 12 on x86_64 (clean install through the interactive wizard, update, rollback, uninstall). Debian 13 and arm64 are supported by the installer but have not been tested yet in v1.1.0.
+
+The manual step-by-step guide — nginx, Let's Encrypt, MariaDB 11.4, Node.js 26, systemd hardening, privacy checks — remains available in **[docs/SELF_HOST.md](docs/SELF_HOST.md)**.
 
 > **Provider snapshots.** The installation does not disable or check your VPS provider's automatic snapshots or backups. If enabled, disk copies may retain the encrypted blob and metadata longer than the secret's lifetime — plaintext stays unreadable without the five words. Details: [docs/SELF_HOST.md](docs/SELF_HOST.md).
 
@@ -94,7 +106,7 @@ Most detailed documents are in Russian for now — English translations are welc
 | [PRIVACY.md](PRIVACY.md) | What is stored, for how long, user rights, self-host |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Local setup, commands, standards, pull requests |
-| [docs/SELF_HOST.md](docs/SELF_HOST.md) | Manual VPS installation and beta checklist |
+| [docs/SELF_HOST.md](docs/SELF_HOST.md) | One-command installer, manual VPS installation, and beta checklist |
 | [docs/CODE_STYLE.md](docs/CODE_STYLE.md) | Code conventions and Definition of Done |
 | [design/DESIGN.md](design/DESIGN.md) | UI rules, states, accessibility, prototype reference |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
@@ -107,7 +119,7 @@ Most detailed documents are in Russian for now — English translations are welc
 npm ci
 npm run lint
 npm run format:check
-npm test            # 54 node tests (integration tests need MariaDB and .env)
+npm test            # 69 node tests (integration tests need MariaDB and .env)
 npm run test:e2e    # Playwright Chromium
 npm run words:validate
 ```

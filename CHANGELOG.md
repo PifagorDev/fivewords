@@ -2,6 +2,22 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/); версии — по [Semantic Versioning](https://semver.org/lang/ru/). Даты указываются при выпуске релиза.
 
+## [1.1.0] — 15.12.2026
+
+### Added
+
+- Установщик `deploy/install.sh` (v1.1): интерактивный мастер без флагов (спрашивает домен и email, показывает сводку и подтверждение), English-first вывод с авто-русским (`INSTALL_LANG`, локаль `ru_*`) и цветами (`NO_COLOR`), `--domain`, `--email`, `--default-lang en|ru`, `--dry-run`, `--non-interactive`, `--update`, `--uninstall`, `--source`, `--keep-db`, `--drop-db`, `--certbot-staging`; проверки ОС/архитектуры/systemd/RAM/диска/портов/DNS и чужих nginx/MariaDB; Node.js 26.14.0 с SHA-256, MariaDB 11.4 LTS, nginx и certbot; случайные имя БД, пользователь, пароль и `SERVER_SECRET` (не выводятся); `/etc/sunduk/sunduk.env` 0600; права только на `secrets`; systemd-hardening; HTTPS через Let's Encrypt с редиректом; идемпотентность, rollback, состояние установки и копия `/usr/local/sbin/sunduk-install`.
+
+### Changed
+
+- `APP_LANG` принимает `ru` и `en`, по умолчанию `en`: язык экземпляра по умолчанию передаётся в HTML (`data-default-lang`) и используется для браузеров, чей язык не ru и не en; ru/en-браузеры по-прежнему получают свой язык, переключатель RU/EN в шапке.
+
+### Fixed
+
+- Установщик: `certbot renew --dry-run` выполняется с `--no-random-sleep-on-renew` и `timeout 180` — установка и обновление больше не ждут случайную задержку certbot до 8 минут.
+- Установщик: lock-файл `/run/lock/sunduk-install.lock` удаляется при штатном завершении (только владельцем блокировки).
+- Установщик: после `--uninstall --keep-db` выводится предупреждение, что для новой установки на этом сервере нужно сначала удалить сохранённую БД и пользователя.
+
 ## [1.0.0] — 14.12.2026
 
 ### Added

@@ -52,6 +52,7 @@ function applyApiNoStore(reply, requestUrl) {
  * @param {import('./rate-limit.js').RateLimiter} [options.rateLimiter] - лимитер по IP.
  * @param {boolean|object} [options.logger] - настройки логгера Fastify.
  * @param {boolean} [options.trustProxy] - доверять ли заголовкам прокси.
+ * @param {string} [options.appLang] - язык интерфейса по умолчанию (ru|en).
  * @returns {import('fastify').FastifyInstance}
  */
 export function buildApp(options = {}) {
@@ -114,7 +115,7 @@ export function buildApp(options = {}) {
     rateLimiter: options.rateLimiter ?? new RateLimiter(DEFAULT_RATE_LIMITS),
     serverSecret: options.serverSecret,
   });
-  registerStaticRoutes(app);
+  registerStaticRoutes(app, { appLang: options.appLang ?? 'ru' });
 
   return app;
 }
