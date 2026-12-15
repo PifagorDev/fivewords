@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Five Words за существующим Traefik (file provider; режим proxy: 127.0.0.1:<APP_PORT>).
+# Замените fivewords.example.com, порт 3000 и имена entryPoints/certResolver
+# на те, что используются в вашей конфигурации Traefik.
+# Если Traefik запущен в Docker-контейнере, адрес 127.0.0.1 недоступен из его сети:
+# укажите host-gateway (http://host.docker.internal:3000) или сетевой адрес хоста.
+
+http:
+  routers:
+    fivewords:
+      rule: 'Host(`fivewords.example.com`)'
+      entryPoints:
+        - websecure
+      service: fivewords
+      tls:
+        certResolver: letsencrypt
+  services:
+    fivewords:
+      loadBalancer:
+        servers:
+          - url: 'http://127.0.0.1:3000'

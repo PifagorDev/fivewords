@@ -1,76 +1,79 @@
-# Как участвовать в проекте
+# Contributing
 
-Спасибо за интерес. Проект открыт по `AGPL-3.0-only`; участвовать можно кодом, тестами, документацией, переводами и сообщениями об ошибках.
+English · [Русский](CONTRIBUTING.ru.md)
 
-## Что нужно для разработки
+Thanks for your interest. The project is open source under `AGPL-3.0-only`; you can contribute code, tests, documentation, translations and bug reports.
 
-- Node.js 24 или 26 (основной — 26 LTS).
-- MariaDB 11.4 LTS или новее.
+## Development requirements
+
+- Node.js 22, 24 or 26 LTS (26 LTS is the primary line; all three are tested in CI).
+- MariaDB 11.4 LTS or newer.
 - npm 11+.
-- Для E2E — Chromium, который ставит Playwright.
+- Chromium for E2E (installed by Playwright).
 
-## Локальный запуск
+## Running locally
 
 ```bash
 git clone https://github.com/PifagorDev/fivewords.git
 cd fivewords
 npm ci
 
-# .env: скопировать шаблон и заполнить DB_PASSWORD и SERVER_SECRET
+# .env: copy the template and fill in DB_PASSWORD and SERVER_SECRET
 cp deploy/.env.example .env
 
-# база и права (root MariaDB)
-mariadb -u root -p -e "CREATE DATABASE IF NOT EXISTS sunduk CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mariadb -u root -p sunduk < deploy/schema.sql
+# database and grants (MariaDB root)
+mariadb -u root -p -e "CREATE DATABASE IF NOT EXISTS fivewords CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mariadb -u root -p fivewords < deploy/schema.sql
 mariadb -u root -p < deploy/grants.sql
 
 npm start        # http://127.0.0.1:3000
 ```
 
-`SERVER_SECRET` — 32 случайных байта в base64url (43 символа):
+`SERVER_SECRET` is 32 random bytes in base64url (43 characters):
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-Секреты не коммитятся, не публикуются в issue и не присылаются в чатах. `.env` уже в `.gitignore`.
+Never commit secrets, post them in issues or send them in chats. `.env` is already in `.gitignore`.
 
-## Команды
+## Commands
 
-| Команда | Что делает |
+| Command | What it does |
 | --- | --- |
 | `npm run lint` | ESLint |
-| `npm run format:check` | Prettier без изменений |
-| `npm test` | Node test runner; интеграционные требуют `.env` и MariaDB |
+| `npm run format:check` | Prettier without changes |
+| `npm test` | Node test runner; integration tests need `.env` and MariaDB |
 | `npm run test:e2e` | Playwright Chromium |
-| `npm run words:validate` | Проверка списка 7776 слов |
-| `npm run words:build` | Пересборка списка (менять только по решению) |
-| `npm run donate:build` | Данные донатов и QR из конфига |
+| `npm run words:validate` | Validate the 7776-word list |
+| `npm run words:build` | Rebuild the word list (only by decision) |
+| `npm run donate:build` | Donation data and QR codes from the config |
 
-Перед PR: `npm run lint`, `npm run format:check`, `npm test`, при изменениях интерфейса — `npm run test:e2e`.
+Before a PR: `npm run lint`, `npm run format:check`, `npm test`; for UI changes also `npm run test:e2e`.
 
-## Стандарты
+## Standards
 
-- Стиль кода — `docs/CODE_STYLE.md`: английские идентификаторы, русские комментарии и JSDoc, ESLint/Prettier.
-- Сообщения коммитов — английские, Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`…).
-- Тесты обязательны для нового поведения; security-инварианты не ослаблять.
-- Запрещено: `console.log` в прод-путях, сторонние запросы, CDN, аналитика, `'unsafe-eval'`, секреты в репозитории.
-- Список слов 7776 и параметры Argon2id 64 МиБ/3 зафиксированы для v1; изменения — только отдельным решением с тестами и обновлением документации.
+- Code style — `docs/CODE_STYLE.md`: English identifiers, Russian comments and JSDoc, ESLint/Prettier.
+- Commit messages are in English, Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`…).
+- Tests are required for new behaviour; never weaken security invariants.
+- Not allowed: `console.log` in production paths, third-party requests, CDNs, analytics, `'unsafe-eval'`, secrets in the repository.
+- The 7776-word list and the Argon2id 64 MiB / 3 parameters are frozen for v1; changes only by a separate decision with tests and documentation updates.
 
-## Pull request
+## Pull requests
 
-1. Небольшая ветка от `main`, понятное название.
-2. В описании: что и зачем, как проверено, какие риски.
-3. CI должен быть зелёным: Node 24/26, тесты, E2E, аудит.
-4. Не переписывайте чужую историю и не делайте force-push в чужие ветки.
-5. Отправляя код, вы соглашаетесь с распространением по AGPL-3.0-only; отдельный CLA пока не требуется.
+1. A small branch from `main` with a clear name.
+2. In the description: what and why, how it was tested, what the risks are.
+3. CI must be green: Node 22/24/26, tests, E2E, audit.
+4. Do not rewrite other people's history and do not force-push to other people's branches.
+5. By submitting code you agree to its distribution under AGPL-3.0-only; a separate CLA is not required for now.
 
-## Уязвимости
+## Vulnerabilities
 
-Не открывайте публичный issue с деталями уязвимости — используйте приватный канал из `SECURITY.md` (вкладка Security → Report a vulnerability).
+Do not open a public issue with vulnerability details — use the private channel in `SECURITY.md` (Security tab → Report a vulnerability).
 
-## Общение
+## Communication
 
-- Ошибки и предложения — через issue с шаблоном.
-- Уважительный тон; техническая критика приветствуется, переход на личности — нет.
-- Документация проекта ведётся на русском; публичный README будет двуязычным (EN по умолчанию, RU рядом).
+- Bugs and suggestions — through issues using the template.
+- Direct contact with the owner — Session: `05bfb2c757cb47f5ec51b024eec8e2183aefda91ad68c387c332ef0935679d3b79` (vulnerabilities — via the private channel in `SECURITY.md`).
+- Be respectful; technical criticism is welcome, personal attacks are not.
+- Project documentation is maintained in English (primary) with Russian versions alongside (`*.ru.md`).

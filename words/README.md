@@ -1,72 +1,48 @@
-# Списки слов
+# Word lists
 
-- `ru.txt` — ровно 7776 русских существительных в начальной форме, нижний
-  регистр, без ё. Заморожен как v1 (04.12.2026); изменения — только
-  отдельным решением.
-- `en.txt` — ровно 7776 английских слов, нижний регистр, `a–z`. Заморожен
-  как v1 (13.12.2026); список просмотрен автором проекта лично, независимая
-  вычитка носителем не проводилась — осознанное исключение.
+English · [Русский](README.ru.md)
 
-Пять слов дают около 64,6 бита. Один экземпляр сайта двуязычный: язык слов
-выбирает отправитель, получатель вводит слова, клиент определяет список по
-алфавиту. Сервер язык не знает.
+- `ru.txt` — exactly 7776 Russian nouns in their base form, lowercase, no ё. Frozen as v1 (04.12.2026); changes only by a separate decision.
+- `en.txt` — exactly 7776 English words, lowercase, `a–z`. Frozen as v1 (13.12.2026); the list was reviewed by the project author personally, no independent native-speaker proofreading was done — a deliberate exception.
 
-## Источники и лицензии
+Five words give about 64.6 bits. One site instance is bilingual: the word language follows the sender's interface language, the recipient types the words, and the client detects the list by alphabet. The server does not know the language.
 
-| Список | Источники | Лицензия данных |
+## Sources and licences
+
+| List | Sources | Data licence |
 | --- | --- | --- |
-| `ru.txt` | Harrix/Russian-Nouns (MIT) + FrequencyWords (частоты) | CC BY-SA 4.0 |
+| `ru.txt` | Harrix/Russian-Nouns (MIT) + FrequencyWords (frequencies) | CC BY-SA 4.0 |
 | `en.txt` | English Speller Database / SCOWL 60 (MIT-like) + FrequencyWords en_50k | CC BY-SA 4.0 |
 
-- Частотные данные FrequencyWords распространяются по CC BY-SA 4.0
-  (README репозитория); MIT относится к коду репозитория.
-- Производные списки, выборки и частотные файлы — **CC BY-SA 4.0**:
-  `words/LICENSE`. Атрибуция — в `words/en/README.md` и
-  `words/source/README.md`.
-- Блоклист `blocklist-en.txt` включает термины LDNOOBW (CC BY 4.0);
-  курация — данные `words/` под CC BY-SA 4.0.
-- Машинный перевод и транслитерация списков запрещены. Независимая вычитка
-  английского списка носителем не проводилась — список утверждён автором проекта
-  13.12.2026; при желании вычитку можно сделать позже отдельным решением.
+- FrequencyWords frequency data is distributed under CC BY-SA 4.0 (repository README); MIT covers the repository code.
+- Derived lists, samples and frequency files are **CC BY-SA 4.0**: `words/LICENSE`. Attribution is in `words/en/README.md` and `words/source/README.md`.
+- The blocklist `blocklist-en.txt` includes LDNOOBW terms (CC BY 4.0); curation is `words/` data under CC BY-SA 4.0.
+- Machine translation and transliteration of the lists are forbidden. No independent native-speaker proofreading of the English list was done — the list was approved by the project author on 13.12.2026; proofreading can be done later by a separate decision if desired.
 
-## Правила отбора
+## Selection rules
 
-- ровно 7776 слов, все уникальные;
-- 4–9 букв, только строчные буквы своего алфавита: `а–я` без ё для русского,
-  `a–z` для английского;
-- русский список — начальные формы существительных; английский — слова из
-  ESDB с ненулевой частотой в `en_50k.txt`; строки ESDB с заглавной буквы
-  (имена собственные) отбрасываются;
-- `blocklist.txt` — 824 русских слова, `blocklist-en.txt` — 985 английских:
-  грубые, насильственные, медицинские, политические, религиозные,
-  служебные слова, мусор субтитров и бренды;
-- расстояние Левенштейна ≥ 2 между любыми двумя словами: в обоих списках
-  **0 пар** на расстоянии 1, уступка (а) не потребовалась;
-- приоритет частым словам: у русского минимум 13, медиана 114 по полному
-  FrequencyWords; у английского минимум 689, медиана 2744 по `en_50k.txt`.
+- exactly 7776 words, all unique;
+- 4–9 letters, lowercase letters of the language's alphabet only: `а–я` without ё for Russian, `a–z` for English;
+- the Russian list is base forms of nouns; the English one is words from ESDB with a non-zero frequency in `en_50k.txt`; ESDB lines starting with a capital letter (proper nouns) are dropped;
+- `blocklist.txt` — 824 Russian words, `blocklist-en.txt` — 985 English words: profanity, violence, medical, political, religious and function words, subtitle noise and brands;
+- Levenshtein distance ≥ 2 between any two words: both lists have **0 pairs** at distance 1, concession (a) was not needed;
+- frequent words first: for Russian the minimum is 13, the median 114 in full FrequencyWords; for English the minimum is 689, the median 2744 in `en_50k.txt`.
 
-## Как устроена сборка
+## How the build works
 
 ```powershell
 npm run words:build                 # ru: source + blocklist → ru.txt
 npm run words:build:en              # en: source + blocklist-en → en.txt
-npm run words:validate              # оба списка
-npm run words:validate -- --strict  # падать на парах расстояния 1
+npm run words:validate              # both lists
+npm run words:validate -- --strict  # fail on distance-1 pairs
 ```
 
-Сеть не нужна: всё необходимое лежит в `words/source/`. Сборка
-детерминирована — те же исходники и блоклисты дают те же списки.
+No network is needed: everything lives in `words/source/`. The build is deterministic — the same sources and blocklists give the same lists.
 
-`npm run words:build` также создаёт локальные `sample.md` и `sample-en.md` —
-по 300 слов равномерно по алфавиту для просмотра (в репозиторий они не входят).
-Замечания («убрать слово», «слово непонятное») превращаются в строки
-блоклиста, после чего сборка повторяется.
+`npm run words:build` also creates local `sample.md` and `sample-en.md` — 300 words evenly across the alphabet for review (they are not in the repository). Remarks ("remove a word", "unclear word") become lines in the blocklist, after which the build is repeated.
 
-## Ограничения
+## Limitations
 
-- Источники — словари и частотные корпуса; изредка встречаются устаревшие
-  или узкие слова. Блоклисты убирают явно неподходящие, но не делают список
-  идеальным.
-- Слова с ё в русском исключены по требованию ТЗ.
-- Английский список утверждён автором проекта 13.12.2026 как v1; независимая
-  вычитка носителем не проводилась — осознанное исключение из плана.
+- Sources are dictionaries and frequency corpora; occasionally outdated or narrow words appear. Blocklists remove clearly unsuitable ones but do not make the list perfect.
+- Russian words with ё are excluded by the task requirement.
+- The English list was approved by the project author on 13.12.2026 as v1; no independent native-speaker proofreading was done — a deliberate exception to the plan.

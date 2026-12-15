@@ -10,8 +10,8 @@ import mysql from 'mysql2/promise';
 
 const host = process.env.DB_HOST ?? '127.0.0.1';
 const port = Number(process.env.DB_PORT ?? 3306);
-const database = process.env.DB_NAME ?? 'sunduk';
-const user = process.env.DB_USER ?? 'sunduk_app';
+const database = process.env.DB_NAME ?? 'fivewords';
+const user = process.env.DB_USER ?? 'fivewords_app';
 const password = process.env.DB_PASSWORD ?? '';
 const rootPassword = process.env.MARIADB_ROOT_PASSWORD ?? '';
 
@@ -20,8 +20,8 @@ if (password === '' || rootPassword === '') {
 }
 
 // deploy/grants.sql написан под фиксированные имена; менять их здесь нельзя.
-if (database !== 'sunduk' || user !== 'sunduk_app') {
-  throw new Error('CI: deploy/grants.sql рассчитан на sunduk и sunduk_app');
+if (database !== 'fivewords' || user !== 'fivewords_app') {
+  throw new Error('CI: deploy/grants.sql рассчитан на fivewords и fivewords_app');
 }
 
 const connection = await mysql.createConnection({

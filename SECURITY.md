@@ -1,34 +1,38 @@
-# Политика безопасности
+# Security Policy
 
-## Поддержка версий
+English · [Русский](SECURITY.ru.md)
 
-Актуальная версия — v1.1.0; исправления безопасности выходят для ветки `main` и последнего релиза.
+## Supported versions
 
-## Как сообщить об уязвимости
+The current version is v1.2.0; security fixes go to the `main` branch and the latest release.
 
-Не открывайте публичный issue с деталями уязвимости. Используйте приватный отчёт: вкладка **Security** → **Report a vulnerability** (GitHub Security Advisories). Этот канал виден только владельцу репозитория и исследователю.
+## Reporting a vulnerability
 
-Если форма недоступна, свяжитесь с владельцем через профиль GitHub `PifagorDev`, не раскрывая деталей публично.
+Please do not open a public issue with vulnerability details. Use the private report form: the **Security** tab → **Report a vulnerability** (GitHub Security Advisories). Only the repository owner and the reporter can see it.
 
-## Что считается уязвимостью
+If the form is unavailable, contact the owner via the GitHub profile `PifagorDev` or on Session (ID under Contacts below) without disclosing details publicly.
 
-- обход клиентского шифрования или восстановление открытого текста сервером;
-- XSS, обход CSP, внедрение в worker или service worker;
-- утечка слов, ключа, текста, адресов или токенов в логи, ответы и ошибки;
-- обход лимитов, подделка IP через прокси, эффективный перебор слов;
-- нарушение одноразового чтения: повторная выдача блоба, гонки, доступ без токена;
-- подделка фальшивого блоба, позволяющая отличить существующий секрет от несуществующего.
+## What counts as a vulnerability
 
-## Вне области
+- bypassing client-side encryption or recovering plaintext on the server;
+- XSS, a CSP bypass, or injection into the worker or service worker;
+- leaking words, keys, plaintext, addresses or tokens into logs, responses or errors;
+- bypassing rate limits, spoofing IPs through a proxy, or an efficient word-search attack;
+- breaking one-time reading: serving a blob twice, races, access without the token;
+- forging the fake blob so that an existing secret can be told apart from a missing one.
 
-- доступ к разблокированному устройству, вредоносные расширения, история буфера обмена ОС;
-- метаданные, которые сервер видит по дизайну (адрес, срок, факт чтения) — см. `docs/THREAT_MODEL.md`;
-- социальная инженерия, фишинг и сетевые атаки на уровне провайдера.
+## Out of scope
 
-## Сроки и раскрытие
+- access to an unlocked device, malicious extensions, OS clipboard history;
+- metadata the server sees by design (address, expiry, whether it was read) — see `docs/THREAT_MODEL.md`;
+- social engineering, phishing and network attacks at the provider level.
 
-Отвечаем по возможности быстро, обычно в течение нескольких дней. Придерживаемся координированного раскрытия: сначала исправление, затем публичное описание по согласованию. Вознаграждения за уязвимости нет.
+## Timelines and disclosure
 
-## Контакты
+We reply as quickly as we can, usually within a few days. We follow coordinated disclosure: a fix first, a public write-up afterwards by agreement. There is no bug bounty.
 
-Только GitHub Security Advisories; личные email не публикуются.
+## Contacts
+
+- **GitHub Security Advisories** — the primary private channel: **Security** tab → **Report a vulnerability**.
+- **Session** (private messenger) — to reach the owner directly if GitHub Advisories are unavailable: `05bfb2c757cb47f5ec51b024eec8e2183aefda91ad68c387c332ef0935679d3b79`.
+- Do not send secrets, words or tokens in the messenger; use GitHub Advisories for vulnerabilities when you can. Personal email addresses are not published.

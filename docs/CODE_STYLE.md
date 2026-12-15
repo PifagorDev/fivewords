@@ -1,88 +1,90 @@
-# Стандарты кода и Definition of Done
+# Code style and Definition of Done
 
-Документ обязателен для `server/`, `web/`, `words/`, `tests/`, `deploy/` и любых будущих модулей. Главный принцип: код должен читаться без устного объяснения, быть безопасным по умолчанию и не стыдить нас на внешнем ревью.
+English · [Русский](CODE_STYLE.ru.md)
 
-## 1. Язык
+This document is mandatory for `server/`, `web/`, `words/`, `tests/`, `deploy/` and any future modules. The main principle: code should be readable without a spoken explanation, safe by default, and never embarrass us in an external review.
 
-- Идентификаторы, имена функций, классов, файлов и папок — **английские**.
-- Комментарии и описания JSDoc — **русские**.
-- Тексты интерфейса — русские (v1 RU).
-- Commit messages — английские, Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
-- Стандартные JSDoc-теги (`@param`, `@returns`, `@throws`) — английские, описания — русские.
-- Транслит в идентификаторах запрещён (`poluchitSekret` — нет).
-- Для международного ревью допускается английский дубль публичного JSDoc/README; основной язык комментариев v1 — русский.
+## 1. Language
 
-## 2. Именование и структура
+- Identifiers, function, class, file and folder names are **English**.
+- Comments and JSDoc descriptions are **Russian**.
+- UI texts are Russian and English (bilingual v1, locales in `locales/`).
+- Commit messages are English, Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
+- Standard JSDoc tags (`@param`, `@returns`, `@throws`) are English, descriptions are Russian.
+- Transliteration in identifiers is forbidden (`poluchitSekret` — no).
+- For international review an English duplicate of public JSDoc/README is allowed; the main comment language of v1 is Russian.
 
-- `camelCase` — переменные и функции; `PascalCase` — классы; `UPPER_SNAKE_CASE` — константы; `kebab-case` — файлы.
-- API JSON — `camelCase` (`expiresAt`, `revokeHash`); БД — `snake_case` (`expires_at`, `revoke_hash`); env — `UPPER_SNAKE_CASE`.
-- CSS-классы и разметка — по дизайн-пакету, без переименований ради вкуса.
-- ES-модули, named exports; один модуль — одна ответственность.
-- Криптография, API, БД, UI и конфиг — раздельно; логика и оформление не смешиваются.
-- Константы протокола, версия `v1` и параметры Argon2id — в одном модуле `web/js/protocol.js` (его же импортирует сервер).
-- Никаких магических чисел: лимиты, тайминги и размеры — именованные константы.
-- Новая зависимость — только с обоснованием, проверкой лицензии и без дубля уже существующей.
-- Без over-engineering: без фреймворков, ORM и state manager, пока они реально не нужны.
+## 2. Naming and structure
 
-## 3. Комментарии и JSDoc
+- `camelCase` for variables and functions; `PascalCase` for classes; `UPPER_SNAKE_CASE` for constants; `kebab-case` for files.
+- API JSON is `camelCase` (`expiresAt`, `revokeHash`); DB is `snake_case` (`expires_at`, `revoke_hash`); env is `UPPER_SNAKE_CASE`.
+- CSS classes and markup follow the design package, without renaming for taste.
+- ES modules, named exports; one module — one responsibility.
+- Cryptography, API, DB, UI and config are separate; logic and presentation are not mixed.
+- Protocol constants, the `v1` version and Argon2id parameters live in one module, `web/js/protocol.js` (the server imports it too).
+- No magic numbers: limits, timings and sizes are named constants.
+- A new dependency only with a justification, a licence check and no duplicate of an existing one.
+- No over-engineering: no frameworks, ORM or state manager until they are really needed.
 
-- Комментарий объясняет **почему**, инвариант или неочевидный крайний случай, а не пересказывает строку.
-- JSDoc обязателен для экспортируемых функций, сложных объектов и ошибок.
-- Очевидное не комментируем (`// увеличиваем i` — плохо).
-- Обязательно комментируем security-инварианты: `memzero`, сравнение за постоянное время, отсутствие открытого текста в логах, одноразовое чтение.
-- TODO — только с причиной и условием снятия; бессрочных TODO нет.
-- Устаревший комментарий хуже отсутствующего: при изменении кода комментарий обновляется или удаляется.
+## 3. Comments and JSDoc
 
-Пример:
+- A comment explains **why**, an invariant or a non-obvious edge case — it does not retell the line.
+- JSDoc is required for exported functions, complex objects and errors.
+- Do not comment the obvious (`// increment i` — bad).
+- Security invariants must be commented: `memzero`, constant-time comparison, no plaintext in logs, one-time reading.
+- TODO only with a reason and a removal condition; there are no permanent TODOs.
+- An outdated comment is worse than none: when the code changes, the comment is updated or deleted.
+
+Example:
 
 ```js
-// Плохо: пересказ кода.
-i++; // увеличиваем i
+// Bad: retelling the code.
+i++; // increment i
 
-// Хорошо: объяснение инварианта.
-// Соль фиксированная: получатель знает только слова, поэтому защита — цена Argon2id.
+// Good: explaining the invariant.
+// The salt is fixed: the recipient only knows the words, so the protection is the cost of Argon2id.
 ```
 
-## 4. Ошибки, логи, секреты
+## 4. Errors, logs, secrets
 
-- Клиенту не отдаём внутренние детали ошибок; для получателя причина не раскрывается.
-- Логи без IP, адресов, тел запросов, слов, ключей, текста и хешей паролей.
-- Секреты — только в локальном `.env` или у пользователя; не в коде, тестах, fixtures, комментариях, скриншотах и commit messages.
-- `console.log` — только временно при отладке; в прод-путях его нет.
-- Не логировать stack trace, если в нём могут быть секреты.
-- Ошибки обрабатывать на границах модулей; не глотать исключения молча.
+- Internal error details are never returned to the client; the reason is not revealed to the recipient.
+- Logs carry no IPs, addresses, request bodies, words, keys, text or password hashes.
+- Secrets live only in the local `.env` or with the user; never in code, tests, fixtures, comments, screenshots or commit messages.
+- `console.log` is for temporary debugging only; it does not exist in production paths.
+- Do not log a stack trace if it may contain secrets.
+- Handle errors at module boundaries; do not swallow exceptions silently.
 
-## 5. Асинхронность и ресурсы
+## 5. Async and resources
 
-- `async/await`, без «висящих» промисов; ошибки обрабатываются.
-- Тяжёлая криптография — в Worker; интерфейс не замирает.
-- Соединения и таймеры закрываются; таймауты и `AbortController` — по необходимости.
-- Не блокировать event loop синхронными операциями на больших данных.
+- `async/await`, no dangling promises; errors are handled.
+- Heavy cryptography runs in a Worker; the interface never freezes.
+- Connections and timers are closed; timeouts and `AbortController` when needed.
+- Do not block the event loop with synchronous operations on large data.
 
-## 6. Тесты и проверки
+## 6. Tests and checks
 
-- Node test runner — unit/integration; Playwright — E2E и дизайн.
-- Критичные тесты: crypto roundtrip, блоб 4137 байт, список 7776 слов, API, БД, CSP, отсутствие сторонних запросов.
-- Перед коммитом: `npm run lint`, `npm run format:check`, `npm test`, `git diff --check`.
-- Тесты не содержат реальных секретов; только тестовые значения.
+- Node test runner for unit/integration; Playwright for E2E and design.
+- Critical tests: crypto roundtrip, 4137-byte blob, 7776-word list, API, DB, CSP, no third-party requests.
+- Before a commit: `npm run lint`, `npm run format:check`, `npm test`, `git diff --check`.
+- Tests contain no real secrets; only test values.
 
-## 7. UI и дизайн
+## 7. UI and design
 
-- `design/prototype.html` — источник истины по виду и движению; без согласования не менять.
-- CSS-токены, `data-state`, `prefers-reduced-motion`, зоны нажатия ≥44 px, контраст WCAG AA.
-- Никаких inline-стилей под строгим CSP; пользовательские переменные — через `el.style.setProperty`.
-- Никаких внешних шрифтов, CDN, аналитики и сторонних запросов.
+- `design/prototype.html` is the source of truth for looks and motion; do not change without agreement.
+- CSS tokens, `data-state`, `prefers-reduced-motion`, tap targets ≥44 px, WCAG AA contrast.
+- No inline styles under the strict CSP; user variables go through `el.style.setProperty`.
+- No external fonts, CDNs, analytics or third-party requests.
 
 ## 8. Definition of Done
 
-- [ ] `lint`, `format:check`, `test` — зелёные.
-- [ ] Нет секретов, `console.log` в прод-путях и мусорных файлов.
-- [ ] Идентификаторы английские, комментарии/JSDoc-описания русские.
-- [ ] Нет сторонних запросов и нарушений CSP.
-- [ ] Security-инварианты покрыты тестами или явно проверены.
-- [ ] README и документация обновлены, если изменились поведение, API или решения.
-- [ ] Для UI — проверены мобильная ширина, темы, reduced motion; для финала — реальные устройства.
+- [ ] `lint`, `format:check`, `test` are green.
+- [ ] No secrets, no `console.log` in production paths, no junk files.
+- [ ] Identifiers are English, comments/JSDoc descriptions are Russian.
+- [ ] No third-party requests and no CSP violations.
+- [ ] Security invariants are covered by tests or explicitly verified.
+- [ ] README and documentation are updated if behaviour, API or decisions changed.
+- [ ] For UI — mobile width, themes, reduced motion checked; for the finish — real devices.
 
-## 9. Исключения
+## 9. Exceptions
 
-Любое отступление от правил — с причиной в commit message или комментарии. Молча — нельзя.
+Any deviation from the rules comes with a reason in the commit message or a comment. Silently — never.

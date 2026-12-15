@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# systemd-юнит «Пять слов» (Five Words): /etc/systemd/system/sunduk.service
+# systemd-юнит «Пять слов» (Five Words): /etc/systemd/system/fivewords.service
 #
-# Приложение работает под системным пользователем sunduk без shell и без root.
-# Секреты лежат в /etc/sunduk/sunduk.env (root:root, 0600): systemd читает файл
-# как root и передаёт окружение процессу. Каталог /opt/sunduk принадлежит
+# Приложение работает под системным пользователем fivewords без shell и без root.
+# Секреты лежат в /etc/fivewords/fivewords.env (root:root, 0600): systemd читает файл
+# как root и передаёт окружение процессу. Каталог /opt/fivewords принадлежит
 # root:root и доступен приложению только на чтение.
 
 [Unit]
 Description=Five Words / Пять слов — сервис передачи секретов
-Documentation=file:///opt/sunduk/docs/SELF_HOST.md
+Documentation=file:///opt/fivewords/docs/SELF_HOST.md
 After=network-online.target mariadb.service
 Wants=network-online.target
 # Защита от бесконечного рестарта при неверной конфигурации.
@@ -17,16 +17,16 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-User=sunduk
-Group=sunduk
-WorkingDirectory=/opt/sunduk
+User=fivewords
+Group=fivewords
+WorkingDirectory=/opt/fivewords
 ExecStart=/usr/local/bin/node server/main.js
-EnvironmentFile=/etc/sunduk/sunduk.env
+EnvironmentFile=/etc/fivewords/fivewords.env
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=15
 KillSignal=SIGTERM
-SyslogIdentifier=sunduk
+SyslogIdentifier=fivewords
 StandardOutput=journal
 StandardError=journal
 

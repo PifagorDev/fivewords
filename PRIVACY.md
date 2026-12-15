@@ -1,96 +1,97 @@
-# Политика конфиденциальности
+# Privacy Policy
 
-Дата: 11.12.2026; обновлено 14.12.2026. Область: v1 (RU/EN), официальный hosted-инстанс. Для self-host экземпляра оператором является тот, кто его установил; он должен опубликовать свою версию этой политики.
+English · [Русский](PRIVACY.ru.md)
 
-Документ описывает, какие данные обрабатывает сервис «Пять слов», зачем и сколько. Это не юридическое заключение: перед публичным запуском и коммерческим использованием рекомендуется юридическая проверка.
+Date: 11.12.2026; updated 14.12.2026. Scope: v1 (RU/EN), the official hosted instance. For a self-hosted instance, the operator is whoever installed it; they must publish their own version of this policy.
 
-## 1. Кратко
+This document describes what data the Five Words service processes, why, and for how long. It is not a legal opinion: a legal review is recommended before a public launch and commercial use.
 
-- Нет аккаунтов, регистрации, email и профилей.
-- Нет аналитики, рекламы, трекеров, CDN и сторонних скриптов.
-- Открытый текст, пять слов и ключи **не отправляются на сервер** и не хранятся там.
-- Сервер хранит адрес, шифртекст, срок и хеш токена отзыва; после прочтения шифртекст стирается.
-- Логи запросов выключены; ошибки пишутся без IP и тел запросов.
+## 1. In short
 
-## 2. Какие данные обрабатываются
+- No accounts, registration, email or profiles.
+- No analytics, ads, trackers, CDNs or third-party scripts.
+- Plaintext, the five words and the keys are **never sent to the server** and are not stored there.
+- The server stores the address, the ciphertext, the expiry and the revoke-token hash; after the first read the ciphertext is erased.
+- Request logs are disabled; errors are written without IPs and request bodies.
 
-### На устройстве пользователя
+## 2. What data is processed
 
-- Открытый текст — только в памяти браузера, до шифрования или после расшифровки.
-- Пять слов — генерируются в браузере отправителя и вводятся получателем; на сервер не попадают.
-- `localStorage`: адрес, токен отзыва и `expiresAt` последнего отправленного сообщения, выбранная тема; слова и текст не сохраняются.
-- Service worker кэширует оболочку сайта, но не ответы `/api/`.
+### On the user's device
 
-### На сервере
+- Plaintext — only in browser memory, before encryption or after decryption.
+- The five words — generated in the sender's browser and typed in by the recipient; they never reach the server.
+- `localStorage`: the address, revoke token and `expiresAt` of the last sent message, and the selected theme; words and text are not stored.
+- The service worker caches the site shell, but not `/api/` responses.
 
-- Адрес (32 байта), шифртекст (4137 байт), срок жизни, время создания, чтения и удаления.
-- SHA-256 токена отзыва; сам токен серверу неизвестен.
-- IP-адрес — только в оперативной памяти для ограничения частоты запросов; в логи не пишется.
-- В базе нет открытого текста, слов, ключей, email, имён и идентификаторов устройства.
+### On the server
 
-## 3. Зачем
+- Address (32 bytes), ciphertext (4137 bytes), lifetime, creation, read and deletion times.
+- SHA-256 of the revoke token; the token itself is unknown to the server.
+- The IP address — only in RAM for rate limiting; it is not written to logs.
+- The database holds no plaintext, words, keys, email, names or device identifiers.
 
-- Выдать шифртекст ровно один раз и удалить его.
-- Проверить статус и удалить сообщение по токену отправителя.
-- Ограничить злоупотребления (лимиты на IP и тип операции).
-- Обеспечить работу сайта и PWA.
+## 3. Why
 
-Нет профилирования, маркетинга, продажи данных и передачи третьим лицам для рекламы.
+- To serve the ciphertext exactly once and delete it.
+- To check the status and delete a message using the sender's token.
+- To limit abuse (per-IP and per-operation rate limits).
+- To operate the website and the PWA.
 
-## 4. Сроки хранения
+No profiling, marketing, data selling or sharing with third parties for advertising.
 
-- Секрет — до `expires_at`: 1 час, 24 часа или 7 дней по выбору отправителя.
-- После чтения шифртекст стирается сразу; запись-надгробие хранится до `expires_at`, чтобы статус «Прочитано» оставался корректным.
-- Истёкшие записи удаляются фоновым событием MariaDB раз в минуту.
-- Логи: access-логи nginx выключены; error-логи — только crit и только в память (journald volatile).
-- `localStorage` на устройстве — до очистки пользователем или браузером.
+## 4. Retention
 
-## 5. Кому передаются данные
+- A secret — until `expires_at`: 1 hour, 24 hours or 7 days as chosen by the sender.
+- After a read the ciphertext is erased immediately; a tombstone record remains until `expires_at` so that the "Read" status stays correct.
+- Expired records are removed by a MariaDB background event every minute.
+- Logs: nginx access logs are off; error logs are crit only and in memory only (volatile journald).
+- `localStorage` on the device — until cleared by the user or the browser.
 
-- Никому: нет аналитики, рекламных сетей, CDN, внешних шрифтов и скриптов.
-- Провайдер VPS обрабатывает данные как инфраструктура (диск, сеть). Автоматические снапшоты и автобэкапы провайдера могут хранить копии диска (шифртекст и метаданные) дольше срока жизни секрета; установка их не отключает. Предупреждение и риски — `docs/SELF_HOST.md`.
-- Адреса для донатов — публичные, статические, без сбора статистики переходов.
-- Исходный код и документация — на GitHub; это не связано с данными пользователей сервиса.
+## 5. Who data is shared with
 
-## 6. Права пользователя
+- Nobody: no analytics, ad networks, CDNs, external fonts or scripts.
+- The VPS provider processes data as infrastructure (disk, network). The provider's automatic snapshots and backups may retain disk copies (ciphertext and metadata) longer than a secret's lifetime; the installation does not disable them. Warning and risks — `docs/SELF_HOST.md`.
+- Donation addresses are public and static, with no click statistics.
+- Source code and documentation live on GitHub; that is unrelated to the service users' data.
 
-- **Удалить сообщение** — кнопкой «Удалить сейчас» на экране слов или через API по токену; после удаления блоб стирается.
-- **Очистить локальные данные** — удалить данные сайта в браузере; это стирает адрес, токен и тему.
-- **Не пользоваться сервисом** — аккаунта нет, поэтому «удалить аккаунт» не требуется.
-- **Поставить свой экземпляр** — self-host по `docs/SELF_HOST.md`; тогда оператором данных являетесь вы.
+## 6. User rights
 
-Оператор не может сопоставить запрос с человеком: нет email, имён и идентификаторов. Поэтому запросы «покажите мои данные» технически невыполнимы — данных, привязанных к личности, нет.
+- **Delete a message** — with the "Delete now" button on the words screen or via the API with the token; after deletion the blob is erased.
+- **Clear local data** — remove the site data in the browser; this erases the address, token and theme.
+- **Stop using the service** — there is no account, so there is no "delete account" step.
+- **Run your own instance** — self-host with `docs/SELF_HOST.md`; then you are the data operator.
 
-## 7. Дети
+The operator cannot link a request to a person: there is no email, name or identifier. Requests like "show me my data" are therefore technically impossible — there is no personal data to find.
 
-Сервис не предназначен для детей и не запрашивает возраст. Если вы родитель или опекун и считаете, что ребёнок передал через сервис нежелательные данные, удалите сообщение по токену (если он известен) или дождитесь истечения срока: содержимое исчезнет само.
+## 7. Children
 
-## 8. Где хранятся данные
+The service is not intended for children and does not ask for age. If you are a parent or guardian and believe a child has sent unwanted data through the service, delete the message with its token (if known) or wait for expiry: the content disappears on its own.
 
-- Официальный hosted-инстанс (https://fivewords.dev) размещён на VPS Webdock в Дании (ЕС).
-- Self-host экземпляр хранит данные там, где его установил оператор.
-- Трансграничная передача третьим лицам не выполняется: внешних сервисов нет.
+## 8. Where data is stored
 
-## 9. Изменения политики
+- The official hosted instance (https://fivewords.dev) runs on a Webdock VPS in Denmark (EU).
+- A self-hosted instance stores data wherever its operator installed it.
+- No cross-border transfer to third parties happens: there are no external services.
 
-Дата в начале документа; заметные изменения фиксируются в `CHANGELOG.md`. Продолжение использования после изменений означает согласие с новой версией; для существенных изменений будет отдельное уведомление на сайте.
+## 9. Policy changes
 
-## 10. Контакты
+The date is at the top of the document; notable changes are recorded in `CHANGELOG.md`. Continuing to use the service after changes means accepting the new version; significant changes will get a separate notice on the site.
 
-Вопросы приватности и безопасности — через GitHub: вкладка **Security** → **Report a vulnerability**. Личные email не публикуются. В публичных issue не указывайте слова, тексты и токены.
+## 10. Contacts
 
-## 11. Self-host
+Privacy and security questions — via GitHub: the **Security** tab → **Report a vulnerability**. Personal email addresses are not published. Do not put words, plaintext or tokens in public issues.
 
-Если вы устанавливаете «Пять слов» на свой сервер, вы становитесь оператором данных и должны:
+## 11. Self-hosting
 
-- опубликовать свою политику приватности;
-- учитывать снапшоты и автобэкапы провайдера: установка их не отключает; при необходимости отключите их в панели провайдера или выберите провайдера без них (риски — `docs/SELF_HOST.md`);
-- обеспечить TLS, обновления и резервное копирование конфигурации без секретов;
-- соблюдать местное законодательство.
+If you install Five Words on your own server, you become the data operator and must:
 
-Официальный инстанс и домен принадлежат автору проекта `PifagorDev`; форки и сторонние установки не должны выдавать себя за официальные (`TRADEMARK.md`).
+- publish your own privacy policy;
+- account for provider snapshots and automatic backups: the installation does not disable them; disable them in the provider panel if needed, or choose a provider without them (risks — `docs/SELF_HOST.md`);
+- provide TLS, updates and backups of the configuration without secrets;
+- comply with your local law.
 
-## 12. Оговорка
+The official instance and domain belong to the project author `PifagorDev`; forks and third-party installations must not present themselves as official (`TRADEMARK.md`).
 
-Документ описывает фактическое поведение кода на 11.12.2026 и не является юридическим заключением. Перед публичным запуском рекомендуется юридическая проверка приватности, донатов и публичных инстансов.
+## 12. Disclaimer
 
+This document describes the actual behaviour of the code as of 11.12.2026 and is not a legal opinion. A legal review of privacy, donations and public instances is recommended before a public launch.

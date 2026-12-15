@@ -1,11 +1,11 @@
 {
-  "name": "sunduk",
-  "version": "1.1.0",
+  "name": "fivewords",
+  "version": "1.2.0",
   "private": true,
   "description": "Пять слов — сервис передачи секретов без ссылок и аккаунтов: пять слов вместо адреса, шифрование в браузере.",
   "type": "module",
   "engines": {
-    "node": "^24.0.0 || ^26.0.0"
+    "node": "^22.0.0 || ^24.0.0 || ^26.0.0"
   },
   "scripts": {
     "start": "node server/main.js",

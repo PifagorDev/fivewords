@@ -1,34 +1,19 @@
 # web/
 
-Фронтенд v1: чистый JavaScript, ES-модули, без внешних CDN.
+English · [Русский](README.ru.md)
 
-- `index.html`, `about.html`, `offline.html` — экраны по `design/prototype.html`;
-  `about.html` остаётся запасной страницей для прямых ссылок; в `index.html` —
-  SVG-спрайт иконок действий (`i-*`) и бренд 32/18;
-- `css/tokens.css`, `css/app.css` — дизайн-пакет; `css/fonts.css` — локальные
-  Unbounded/Onest (OFL), `css/extra.css` — новые состояния сервиса и шторка
-  «Как это устроено»;
-- `js/app.js` — интерфейс и сценарии; `js/crypto-worker.js` — Argon2id,
-  KDF, XChaCha20-Poly1305; `js/protocol.js` — общие константы v1;
-- `js/sheet.js` — общий контроллер модальной шторки (фокус-трап, Esc, возврат
-  фокуса, `inert`/`aria-hidden`, `body.no-scroll`); `js/about-sheet.js` —
-  загрузка текста из `about.html` в шторку; `js/donate-sheet.js` — вкладки,
-  стрелки, QR и копирование адреса; `js/donate-data.js` — сгенерированные данные;
-- `js/clipboard.js` — общее копирование с fallback; `js/toast.js` — общий `#toast`;
-- `js/api.js`, `js/storage.js`, `js/device-check.js`, `js/worker-client.js` — API,
-  localStorage, проверка возможностей и обёртка воркера;
-- `js/i18n.js` — локали RU/EN, переключатель языка и `localStorage`; `js/page-i18n.js`
-  — локализация `about.html`/`offline.html`; `js/word-script.js` — определение
-  алфавита слов, язык слов автоматически следует за языком интерфейса; строки —
-  в корневых `locales/ru.json` и `locales/en.json`;
-- `assets/` — tiny WASM для проверки CSP, иконка и QR донатов; `icons/` — PNG для PWA;
-- `fonts/` — woff2 и лицензии OFL;
-- `vendor/` — libsodium 0.8.4, ленивая загрузка (см. README внутри);
-- `sw.js`, `manifest.webmanifest` — PWA; API service worker не кэширует; локали
-  и модули i18n входят в оболочку, манифест нейтральный «Five Words / Пять слов».
+v1 frontend: vanilla JavaScript, ES modules, no external CDNs.
 
-Служебные команды: `npm run vendor:build` — обновить libsodium,
-`npm run icons:build` — пересобрать PNG-иконки из `design/icon.svg`,
-`npm run donate:build` — пересобрать данные донатов и QR из
-`deploy/donate-config.json`, `npm run test:e2e` — сценарии отправки/получения,
-шторки «Как это устроено», донатов и переключения RU/EN в Chromium.
+- `index.html`, `about.html`, `offline.html` — screens from `design/prototype.html`; `about.html` remains a fallback page for direct links; `index.html` holds the SVG sprite of action icons (`i-*`) and the 32/18 brand;
+- `css/tokens.css`, `css/app.css` — design package; `css/fonts.css` — local Unbounded/Onest (OFL), `css/extra.css` — new service states and the "How it works" sheet;
+- `js/app.js` — interface and flows; `js/crypto-worker.js` — Argon2id, KDF, XChaCha20-Poly1305; `js/protocol.js` — shared v1 constants;
+- `js/sheet.js` — shared modal sheet controller (focus trap, Esc, focus restore, `inert`/`aria-hidden`, `body.no-scroll`); `js/about-sheet.js` — loads text from `about.html` into the sheet; `js/donate-sheet.js` — tabs, arrows, QR and address copying; `js/donate-data.js` — generated data;
+- `js/clipboard.js` — shared copy with fallback; `js/toast.js` — shared `#toast`;
+- `js/api.js`, `js/storage.js`, `js/device-check.js`, `js/worker-client.js` — API, localStorage, capability check and the worker wrapper;
+- `js/i18n.js` — RU/EN locales, the language switcher and `localStorage`; `js/page-i18n.js` — localisation of `about.html`/`offline.html`; `js/word-script.js` — word alphabet detection, the word language follows the interface language automatically; strings live in the root `locales/ru.json` and `locales/en.json`;
+- `assets/` — tiny WASM for the CSP check, the donation icon and QR codes; `icons/` — PNGs for the PWA;
+- `fonts/` — woff2 and OFL licences;
+- `vendor/` — libsodium 0.8.4, lazy-loaded (see the README inside);
+- `sw.js`, `manifest.webmanifest` — PWA; the service worker does not cache the API; locales and i18n modules are part of the shell, the manifest is neutral "Five Words / Пять слов".
+
+Service commands: `npm run vendor:build` — update libsodium, `npm run icons:build` — rebuild PNG icons from `design/icon.svg`, `npm run donate:build` — rebuild donation data and QR codes from `deploy/donate-config.json`, `npm run test:e2e` — send/receive flows, the "How it works" sheet, donations and the RU/EN switcher in Chromium.

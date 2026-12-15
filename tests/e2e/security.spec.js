@@ -62,7 +62,7 @@ test('после открытия получателем отправитель 
   await expect(page.locator('#v-sealed')).toBeVisible({ timeout: 30_000 });
   const words = await page.locator('#words .w').allTextContents();
 
-  const stored = await page.evaluate(() => localStorage.getItem('sunduk-active-v1'));
+  const stored = await page.evaluate(() => localStorage.getItem('fivewords-active-v1'));
   expect(stored).not.toBeNull();
   const saved = JSON.parse(stored);
   expect(saved).not.toHaveProperty('words');

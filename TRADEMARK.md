@@ -1,19 +1,21 @@
-# Бренд и товарный знак
+# Brand and trademark
+
+English · [Русский](TRADEMARK.ru.md)
 
 Copyright (C) 2026 PifagorDev.
 
-Лицензия AGPL-3.0-only распространяется на **код** проекта. Она не даёт права использовать название, логотип, иконку и официальный домен так, чтобы возникала путаница с официальным сервисом.
+The AGPL-3.0-only licence covers the project's **code**. It does not grant the right to use the name, logo, icon or official domain in a way that could be confused with the official service.
 
-Прежнее рабочее название «Тайный сундук / Secret Chest» также относится к бренду и не входит в лицензию кода.
+The former working title "Secret Chest" / «Тайный сундук» is also part of the brand and is not covered by the code licence.
 
-## Правила
+## Rules
 
-- Форк или собственный экземпляр должен использовать **другое название и другой логотип**, если он не является официальным экземпляром.
-- Нельзя выдавать форк за официальный «Пять слов» / «Five Words», официальный домен или сервис автора.
-- Нельзя использовать логотип и иконку проекта для продвижения стороннего сервиса без письменного разрешения.
-- Допустимо честно указывать происхождение: «основано на исходном коде Five Words («Пять слов»)» со ссылкой на официальный репозиторий.
-- Официальные домены и ссылки публикуются в README и на странице проекта.
+- A fork or your own instance must use a **different name and a different logo** unless it is the official instance.
+- Do not present a fork as the official "Five Words" / «Пять слов», the official domain or the author's service.
+- Do not use the project logo and icon to promote a third-party service without written permission.
+- Honestly stating the origin is fine: "based on the Five Words source code" with a link to the official repository.
+- Official domains and links are published in the README and on the project page.
 
-Права на бренд не передаются по AGPL. По вопросам использования напишите автору проекта.
+Brand rights are not transferred by AGPL. For usage questions, contact the project author.
 
-Это не юридическая консультация; перед коммерческим использованием бренда рекомендуется проверка у юриста.
+This is not legal advice; a lawyer's review is recommended before commercial use of the brand.

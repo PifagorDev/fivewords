@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# CI: Node 24 и 26, MariaDB 11.4, формат, линт, тесты, E2E и аудит зависимостей.
+# CI: Node 22, 24 и 26, MariaDB 11.4, формат, линт, тесты, E2E и аудит зависимостей.
 # DB_PASSWORD и SERVER_SECRET ниже — тестовые заглушки для CI; боевых значений
 # в репозитории нет.
 
@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DB_NAME: sunduk
-  DB_USER: sunduk_app
+  DB_NAME: fivewords
+  DB_USER: fivewords_app
   DB_PASSWORD: ci-only-password
   SERVER_SECRET: 0123456789abcdefghijklmnopqrstuvwxyzABCDEFG
   MARIADB_ROOT_PASSWORD: root
@@ -32,14 +32,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [24, 26]
+        node: [22, 24, 26]
     services:
       mariadb:
         image: mariadb:11.4
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_ROOT_HOST: '%'
-          MARIADB_DATABASE: sunduk
+          MARIADB_DATABASE: fivewords
         ports:
           - 3306:3306
         options: >-
@@ -69,8 +69,8 @@ jobs:
           TRUST_PROXY=false
           DB_HOST=127.0.0.1
           DB_PORT=3306
-          DB_NAME=sunduk
-          DB_USER=sunduk_app
+          DB_NAME=fivewords
+          DB_USER=fivewords_app
           DB_PASSWORD=ci-only-password
           DB_POOL_SIZE=10
           MAX_SECRETS=50000
@@ -115,3 +115,24 @@ jobs:
 
       - run: npm ci
       - run: npm audit --audit-level=high
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build --tag fivewords:ci .
+
+      - name: Validate compose files
+        env:
+          DB_PASSWORD: ci-only-password
+          DB_ROOT_PASSWORD: ci-only-root-password
+          SERVER_SECRET: '0123456789abcdefghijklmnopqrstuvwxyzABCDEFG'
+          DOMAIN: ci.example.com
+          APP_PORT: '3000'
+        run: |
+          docker compose -f compose.yaml config >/dev/null
+          docker compose -f compose.yaml -f compose.caddy.yaml config >/dev/null
+          docker compose -f compose.yaml -f compose.proxy.yaml config >/dev/null

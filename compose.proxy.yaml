@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Режим «рядом с чужим прокси»: приложение доступно только на loopback хоста,
+# порты 80/443 и существующие nginx/Caddy/Traefik не затрагиваются.
+# Порт выбирает deploy/docker/up.sh (APP_PORT в .env).
+
+services:
+  app:
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3000'

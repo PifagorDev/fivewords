@@ -1,196 +1,197 @@
-# Архитектура
+# Architecture
 
-Дата: 11.12.2026; обновлено 14.12.2026. Версия: v1 (RU/EN). Документ описывает, как устроен сервис и где проходят границы доверия. Модель угроз — `docs/THREAT_MODEL.md`, установка — `docs/SELF_HOST.md`, приватность — `PRIVACY.md`.
+English · [Русский](ARCHITECTURE.ru.md)
 
-## 1. Общая схема
+Date: 11.12.2026; updated 14.12.2026. Version: v1 (RU/EN). This document describes how the service is built and where the trust boundaries are. Threat model — `docs/THREAT_MODEL.md`, installation — `docs/SELF_HOST.md`, privacy — `PRIVACY.md`.
+
+## 1. Overview
 
 ```text
-Браузер отправителя                         Браузер получателя
+Sender's browser                             Recipient's browser
 ┌──────────────────────────┐               ┌──────────────────────────┐
-│ UI: index.html, app.js    │               │ UI: те же экраны          │
-│ crypto-worker.js          │               │ crypto-worker.js          │
-│ libsodium (vendor)        │               │ libsodium (vendor)        │
-│ Argon2id 64 МиБ/3 → KDF   │               │ те же слова → те же ключи │
-│ XChaCha20-Poly1305        │               │ XChaCha20-Poly1305        │
+│ UI: index.html, app.js   │               │ UI: same screens         │
+│ crypto-worker.js         │               │ crypto-worker.js         │
+│ libsodium (vendor)       │               │ libsodium (vendor)       │
+│ Argon2id 64 MiB/3 → KDF  │               │ same words → same keys   │
+│ XChaCha20-Poly1305       │               │ XChaCha20-Poly1305       │
 └────────────┬─────────────┘               └────────────┬─────────────┘
              │ HTTPS                                      │ HTTPS
              └───────────────┬────────────────────────────┘
                              ▼
-                    nginx (TLS, HSTS от приложения)
+                    nginx (TLS, HSTS from the app)
                              │ 127.0.0.1:3000
                              ▼
                  Fastify 5 (server/app.js)
-                 /api/v1/secrets…  + статика web/ и words/
+                 /api/v1/secrets…  + web/ and words/ static
                              │ 127.0.0.1:3306
                              ▼
-                 MariaDB 11.4 (sunduk.secrets)
+                 MariaDB 11.4 (fivewords.secrets)
 ```
 
-- TLS завершается на nginx; приложение слушает только localhost.
-- Статику и список слов отдаёт Fastify (`server/static.js`), а не nginx: меньше расхождений между средами.
-- Service worker кэширует оболочку PWA, но **не** трогает `/api/`.
+- TLS terminates at nginx; the app listens on localhost only.
+- Static files and the word list are served by Fastify (`server/static.js`), not nginx: fewer differences between environments.
+- The service worker caches the PWA shell but does **not** touch `/api/`.
 
-## 2. Компоненты
+## 2. Components
 
-### 2.1 Браузер
+### 2.1 Browser
 
-| Файл | Роль |
+| File | Role |
 | --- | --- |
-| `web/index.html` | Все экраны и шторки; SVG-спрайт иконок |
-| `web/js/app.js` | Состояние экранов, переходы, обработка форм, TTL, «Последнее отправленное» |
-| `web/js/api.js` | `fetch` к `/api/v1`, обработка ошибок без раскрытия деталей |
-| `web/js/crypto-worker.js` | Web Worker: Argon2id, KDF, шифрование и расшифровка; кэш подготовленного ключа |
-| `web/js/worker-client.js` | Обмен сообщениями с воркером, таймауты и ошибки |
-| `web/js/storage.js` | `localStorage`: адрес, токен отзыва, `expiresAt`; слова и текст не хранятся |
-| `web/js/device-check.js` | Проверка критичных возможностей и tiny WASM; экраны «не поддерживается»/«мало памяти» |
-| `web/js/sheet.js`, `about-sheet.js`, `donate-sheet.js` | Общая шторка: фокус-трап, Esc, `inert`, возврат фокуса |
-| `web/js/clipboard.js`, `toast.js` | Копирование с fallback и ненавязчивые сообщения |
-| `web/js/protocol.js` | Единые константы протокола для браузера и сервера |
-| `web/sw.js`, `web/manifest.webmanifest` | PWA: кэш оболочки, версия кэша, установка |
+| `web/index.html` | All screens and sheets; SVG icon sprite |
+| `web/js/app.js` | Screen state, transitions, form handling, TTL, "Last sent" |
+| `web/js/api.js` | `fetch` to `/api/v1`, error handling without leaking details |
+| `web/js/crypto-worker.js` | Web Worker: Argon2id, KDF, encryption and decryption; prepared-key cache |
+| `web/js/worker-client.js` | Messaging with the worker, timeouts and errors |
+| `web/js/storage.js` | `localStorage`: address, revoke token, `expiresAt`; words and text are not stored |
+| `web/js/device-check.js` | Critical feature check and tiny WASM; "not supported" / "not enough memory" screens |
+| `web/js/sheet.js`, `about-sheet.js`, `donate-sheet.js` | Shared sheet: focus trap, Esc, `inert`, focus restore |
+| `web/js/clipboard.js`, `toast.js` | Clipboard with fallback and unobtrusive messages |
+| `web/js/protocol.js` | Shared protocol constants for browser and server |
+| `web/sw.js`, `web/manifest.webmanifest` | PWA: shell cache, cache version, installation |
 
-Криптография выполняется только в браузере. Сервер не видит слова, мастер-ключ, адрес в открытом виде не связан с текстом и не может расшифровать блоб.
+Cryptography runs only in the browser. The server never sees the words or the master key, the address is not tied to the text in the clear, and the server cannot decrypt the blob.
 
-### 2.2 Сервер
+### 2.2 Server
 
-| Модуль | Роль |
+| Module | Role |
 | --- | --- |
-| `server/main.js` | Точка входа: `.env`, конфиг, пул БД, сборка приложения, graceful shutdown |
-| `server/app.js` | Fastify: строгий CSP, security-заголовки, `Cache-Control: no-store` для API, отключённые request-логи, лимит тела 8 КБ |
-| `server/config.js` | Проверка env: `APP_LANG=ru\|en` (язык интерфейса по умолчанию), `SERVER_SECRET` ровно 43 символа base64url, пароль БД |
-| `server/db.js` | Пул `mysql2`, параметры из env |
-| `server/secret-store.js` | Создание, одноразовое открытие, статус, удаление; транзакции и `SELECT … FOR UPDATE` |
-| `server/fake-blob.js` | Детерминированный фальшивый блоб для несуществующих и прочитанных адресов |
-| `server/rate-limit.js` | Token bucket по IP и типу операции: create 10/мин, open 30/мин, status/delete 60/мин |
-| `server/routes/secrets.js` | Валидация схем и маршруты `/api/v1/secrets` |
-| `server/static.js` | Раздача `web/` и `words/{ru,en}.txt`, защита от выхода за каталог, MIME и `Cache-Control` |
+| `server/main.js` | Entry point: `.env`, config, DB pool, app assembly, graceful shutdown |
+| `server/app.js` | Fastify: strict CSP, security headers, `Cache-Control: no-store` for the API, request logs off, 8 KB body limit |
+| `server/config.js` | Env validation: `APP_LANG=ru\|en` (default interface language), `SERVER_SECRET` exactly 43 base64url chars, DB password |
+| `server/db.js` | `mysql2` pool, parameters from env |
+| `server/secret-store.js` | Create, one-time open, status, delete; transactions and `SELECT … FOR UPDATE` |
+| `server/fake-blob.js` | Deterministic fake blob for missing and already-read addresses |
+| `server/rate-limit.js` | Per-IP and per-operation token bucket: create 10/min, open 30/min, status/delete 60/min |
+| `server/routes/secrets.js` | Schema validation and `/api/v1/secrets` routes |
+| `server/static.js` | Serving `web/` and `words/{ru,en}.txt`, path traversal protection, MIME and `Cache-Control` |
 
-Ключевые ответы API:
+Key API responses:
 
-- `POST /api/v1/secrets` → `201 {expiresAt}`, `409` при занятом адресе, `429`, `503` при пределе записей;
-- `POST /api/v1/secrets/:address/open` → всегда `200` и ровно 4137 байт (настоящий или фальшивый блоб);
-- `POST /api/v1/secrets/:address/status` → `{state, expiresAt, serverTime}` для верного токена; при неверном — только `{state:"gone"}`;
-- `POST /api/v1/secrets/:address/delete` → всегда `204`.
+- `POST /api/v1/secrets` → `201 {expiresAt}`, `409` when the address is taken, `429`, `503` at the record limit;
+- `POST /api/v1/secrets/:address/open` → always `200` and exactly 4137 bytes (real or fake blob);
+- `POST /api/v1/secrets/:address/status` → `{state, expiresAt, serverTime}` for the right token; for a wrong one — only `{state:"gone"}`;
+- `POST /api/v1/secrets/:address/delete` → always `204`.
 
-### 2.3 База данных
+### 2.3 Database
 
-Таблица `sunduk.secrets` (`deploy/schema.sql`):
+Table `fivewords.secrets` (`deploy/schema.sql`):
 
-| Колонка | Тип | Смысл |
+| Column | Type | Meaning |
 | --- | --- | --- |
-| `address` | `BINARY(32)` PK | Адрес, выведенный из слов |
-| `blob` | `VARBINARY(4200)` | Шифртекст 4137 байт; после чтения — `NULL` |
-| `revoke_hash` | `BINARY(32)` | SHA-256 токена отзыва; сам токен не хранится |
-| `created_at`, `expires_at` | `DATETIME` | Срок жизни |
-| `read_at` | `DATETIME NULL` | Когда прочитано |
-| `deleted_at` | `DATETIME NULL` | Надгробие после удаления отправителем |
+| `address` | `BINARY(32)` PK | Address derived from the words |
+| `blob` | `VARBINARY(4200)` | 4137-byte ciphertext; `NULL` after a read |
+| `revoke_hash` | `BINARY(32)` | SHA-256 of the revoke token; the token itself is not stored |
+| `created_at`, `expires_at` | `DATETIME` | Lifetime |
+| `read_at` | `DATETIME NULL` | When it was read |
+| `deleted_at` | `DATETIME NULL` | Tombstone after the sender deletes it |
 
-- Очистка: `EVENT secrets_cleanup` раз в минуту удаляет истёкшие записи порциями по 5000; требует `event_scheduler=ON`.
-- Права приложения: только `SELECT, INSERT, UPDATE, DELETE` на `sunduk.secrets` (`deploy/grants.sql`); DDL — только root при установке.
-- Прочитанная запись остаётся надгробием до `expires_at`: статус «Прочитано» не превращается в «не найдено» после удаления.
+- Cleanup: `EVENT secrets_cleanup` removes expired rows every minute in batches of 5000; requires `event_scheduler=ON`.
+- App privileges: only `SELECT, INSERT, UPDATE, DELETE` on `fivewords.secrets` (`deploy/grants.sql`); DDL — root only during installation.
+- A read record stays as a tombstone until `expires_at`: the "Read" status does not become "not found" after deletion.
 
-### 2.4 Развёртывание
+### 2.4 Deployment
 
-- nginx: TLS, HTTP→HTTPS, `X-Forwarded-For` перезаписывается, `access_log off`, error-log в journald на уровне crit.
-- systemd: пользователь `sunduk` без shell, `ProtectSystem=strict`, `PrivateTmp`, `LimitCORE=0`; секреты — `/etc/sunduk/sunduk.env` (`root:root 0600`).
-- MariaDB слушает `127.0.0.1`; снапшоты и автобэкапы провайдера установка не отключает — это ответственность оператора (предупреждение — `docs/SELF_HOST.md`).
-- Приложение не пишет в свои файлы; статика и слова читаются из `/opt/sunduk`.
+- nginx: TLS, HTTP→HTTPS, `X-Forwarded-For` is rewritten, `access_log off`, error log to journald at crit level.
+- systemd: user `fivewords` without a shell, `ProtectSystem=strict`, `PrivateTmp`, `LimitCORE=0`; secrets — `/etc/fivewords/fivewords.env` (`root:root 0600`).
+- MariaDB listens on `127.0.0.1`; provider snapshots and automatic backups are not disabled by the installation — that is the operator's responsibility (warning — `docs/SELF_HOST.md`).
+- The app writes nothing to its files; static files and word lists are read from `/opt/fivewords`.
 
-## 3. Потоки данных
+## 3. Data flows
 
-### 3.1 Создание секрета
+### 3.1 Creating a secret
 
-1. Клиент загружает список слов выбранного языка (`/words/ru.txt` или `/words/en.txt`, 7776 слов) и выбирает пять индексов без повторов; фраза — слова через один пробел.
-2. Argon2id (64 МиБ, 3 прохода, фиксированная соль — первые 16 байт SHA-256 от `secret-chest/v1/salt`) выводит мастер-ключ.
-3. Из мастер-ключа через `crypto_kdf_derive_from_key` (контекст `SCHEST01`) выводятся адрес (подключ 1, 32 байта) и ключ шифрования (подключ 2).
-4. Текст в UTF-8 (≤ 4000 байт) упаковывается в рамку 4096 байт: версия, длина, текст, нули.
-5. Случайный nonce 24 байта; дополнительные данные — `SCHEST1` + адрес; XChaCha20-Poly1305 даёт блоб ровно 4137 байт (1 + 24 + 4096 + 16).
-6. Клиент генерирует токен отзыва (32 случайных байта), считает SHA-256 и отправляет `{address, blob, ttl, revokeHash}`.
-7. Сервер отвечает `201 {expiresAt}`; при `409` адрес занят, при `429` — лимит, при `503` — предел записей.
-8. Клиент сохраняет в `localStorage` адрес, токен и `expiresAt`; слова показываются один раз и не сохраняются.
+1. The client loads the word list of the chosen language (`/words/ru.txt` or `/words/en.txt`, 7776 words) and picks five indices without repetition; the phrase is the words separated by single spaces.
+2. Argon2id (64 MiB, 3 passes, fixed salt — the first 16 bytes of SHA-256 of `secret-chest/v1/salt`) derives the master key. The salt string is a historical name from the project's original working title Secret Chest («Тайный сундук»); it is a protocol constant and must not change — previously sealed secrets would stop decrypting.
+3. From the master key, `crypto_kdf_derive_from_key` (context `SCHEST01`) derives the address (subkey 1, 32 bytes) and the encryption key (subkey 2).
+4. UTF-8 text (≤ 4000 bytes) is packed into a 4096-byte frame: version, length, text, zeros.
+5. A random 24-byte nonce; additional data — `SCHEST1` + address; XChaCha20-Poly1305 produces a blob of exactly 4137 bytes (1 + 24 + 4096 + 16).
+6. The client generates a revoke token (32 random bytes), computes SHA-256 and sends `{address, blob, ttl, revokeHash}`.
+7. The server replies `201 {expiresAt}`; `409` means the address is taken, `429` — rate limited, `503` — record limit.
+8. The client stores the address, token and `expiresAt` in `localStorage`; the words are shown once and are not stored.
 
-При сетевой ошибке на создании клиент сначала проверяет `status` по токену, чтобы не потерять уже созданный секрет.
+On a network error during creation the client checks `status` with the token first, so an already created secret is not lost.
 
-### 3.2 Получение секрета
+### 3.2 Reading a secret
 
-1. Получатель вводит пять слов; клиент строит ту же фразу и выводит адрес и ключ (Argon2id + KDF).
-2. `POST /secrets/:address/open` в транзакции `SELECT … FOR UPDATE`:
-   - запись существует, не прочитана, не удалена и не истекла → сервер возвращает блоб, ставит `read_at`, стирает `blob`;
-   - иначе → детерминированный фальшивый блоб тех же 4137 байт.
-3. Клиент расшифровывает; при успехе очищает слоты слов и показывает текст, при ошибке — «Не найдено» без раскрытия причины.
-4. Прочитанное сообщение исчезает с сервера; повторное открытие даёт «Не найдено».
+1. The recipient types five words; the client builds the same phrase and derives the address and key (Argon2id + KDF).
+2. `POST /secrets/:address/open` in a `SELECT … FOR UPDATE` transaction:
+   - the record exists, is unread, not deleted and not expired → the server returns the blob, sets `read_at`, erases `blob`;
+   - otherwise → a deterministic fake blob of the same 4137 bytes.
+3. The client decrypts; on success it clears the word slots and shows the text, on failure — "Not found" without revealing why.
+4. The read message disappears from the server; opening it again gives "Not found".
 
-### 3.3 Статус и удаление
+### 3.3 Status and deletion
 
-- **status**: сервер хеширует присланный токен и сравнивает с `revoke_hash`. Верный токен → `state` (`active`, `read`, `gone`), `expiresAt` и серверное время; неверный → только `{state:"gone"}`.
-- **delete**: при верном токене стирает блоб и ставит `deleted_at`; ответ всегда `204`.
-- Удаление после прочтения не меняет статус «Прочитано» на «не найдено».
+- **status**: the server hashes the supplied token and compares it with `revoke_hash`. Right token → `state` (`active`, `read`, `gone`), `expiresAt` and server time; wrong token → only `{state:"gone"}`.
+- **delete**: with the right token erases the blob and sets `deleted_at`; the response is always `204`.
+- Deleting after a read does not turn the "Read" status into "not found".
 
-### 3.4 Истечение и очистка
+### 3.4 Expiry and cleanup
 
-- `expires_at` проверяется на каждом open/status/delete; истёкшая запись не отдаётся.
-- `EVENT` раз в минуту удаляет истёкшие строки; до очистки они остаются надгробиями и не раскрывают содержимое.
-- «Срок истёк» на клиенте считается по серверному времени из `status`, чтобы перезагрузка и расхождение часов не ломали сценарий.
+- `expires_at` is checked on every open/status/delete; an expired record is never served.
+- `EVENT` removes expired rows once a minute; until then they remain tombstones and reveal no content.
+- "Expired" on the client is computed from the server time in `status`, so a reload or clock skew does not break the flow.
 
-## 4. Границы доверия
+## 4. Trust boundaries
 
-| Где | Что находится | Кто видит |
+| Where | What lives there | Who can see it |
 | --- | --- | --- |
-| Браузер | Открытый текст, слова, мастер-ключ, адрес, токен; `localStorage` — только адрес/токен/срок | Пользователь и его устройство |
-| Сеть | TLS-трафик | Провайдер видит факт соединения; содержимое защищено TLS |
-| Сервер приложения | Адрес, блоб, хеш токена, метаданные, IP в памяти для лимитов | Оператор сервера |
-| MariaDB | То же, что сервер, плюс журналы транзакций | Оператор сервера |
-| nginx | TLS, маршрут; access-логи выключены | Оператор, только crit-ошибки |
+| Browser | Plaintext, words, master key, address, token; `localStorage` — address/token/expiry only | The user and their device |
+| Network | TLS traffic | The provider sees that a connection happened; the content is protected by TLS |
+| Application server | Address, blob, token hash, metadata, IP in RAM for rate limits | Server operator |
+| MariaDB | Same as the server, plus transaction logs | Server operator |
+| nginx | TLS, routing; access logs off | Operator sees crit errors only |
 
-Сервер **не видит**: открытый текст, слова, мастер-ключ, ключ шифрования и токен отзыва. Он видит адрес (несвязанный с текстом), размер (всегда 4137), срок, факт чтения и время операций.
+The server **does not see**: plaintext, the words, the master key, the encryption key or the revoke token. It sees the address (not tied to the text), the size (always 4137), the expiry, the fact of reading and the operation times.
 
-Оператор self-host контролирует код и метаданные, но без слов не может расшифровать блоб; слова передаются вне сервера. Подмена кода оператором — вне модели угроз: пользователь доверяет тому экземпляру, на который зашёл.
+A self-host operator controls the code and metadata, but without the words cannot decrypt the blob; the words are exchanged outside the server. Code substitution by the operator is outside the threat model: the user trusts the instance they visited.
 
-## 5. Свойства безопасности в архитектуре
+## 5. Security properties in the architecture
 
-| Свойство | Как обеспечено |
+| Property | How it is ensured |
 | --- | --- |
-| Одноразовое чтение | Транзакция `SELECT … FOR UPDATE`; `read_at` и обнуление `blob` в одной транзакции |
-| Неразличимость отсутствующего и прочитанного | Фальшивый блоб 4137 байт: HMAC-SHA256(`SERVER_SECRET`, адрес) как ключ ChaCha20, первый байт — версия |
-| Постоянный размер | Рамка 4096 + nonce 24 + тег 16 + версия 1 = 4137 байт для любого текста |
-| Секреты не попадают на диск сервера | Нет request-логов Fastify, `access_log off`, error-log crit в journald; в БД только шифртекст и метаданные |
-| Защита от подбора | 7776^5 ≈ 64,6 бита, Argon2id 64 МиБ/3, лимиты 30 open/мин на IP |
-| Защита от XSS и сторонних запросов | Строгий CSP без inline, `'wasm-unsafe-eval'` только для WASM, локальные шрифты, нет CDN и аналитики |
-| Целостность блоба | AEAD с AD = `SCHEST1` + адрес: подмена адреса или блоба ломает расшифровку |
-| Отзыв | Токен 32 байта; сервер хранит только SHA-256; верный токен нужен для status/delete |
-| Ограничение нагрузки | Token bucket по IP и типу операции; `MAX_SECRETS` и `503` + `Retry-After`; тело ≤ 8 КБ |
+| One-time reading | `SELECT … FOR UPDATE` transaction; `read_at` and clearing `blob` in the same transaction |
+| Missing and read are indistinguishable | 4137-byte fake blob: HMAC-SHA256(`SERVER_SECRET`, address) as the ChaCha20 key, first byte — version |
+| Constant size | 4096 frame + 24 nonce + 16 tag + 1 version = 4137 bytes for any text |
+| Secrets never reach the server disk | No Fastify request logs, `access_log off`, crit error log in journald; the DB holds only ciphertext and metadata |
+| Brute-force resistance | 7776^5 ≈ 64.6 bits, Argon2id 64 MiB/3, rate limits 30 opens/min per IP |
+| XSS and third-party request protection | Strict CSP without inline, `'wasm-unsafe-eval'` for WASM only, local fonts, no CDN or analytics |
+| Blob integrity | AEAD with AD = `SCHEST1` + address: swapping the address or the blob breaks decryption |
+| Revocation | 32-byte token; the server stores only its SHA-256; the right token is required for status/delete |
+| Load limiting | Token bucket per IP and operation; `MAX_SECRETS` and `503` + `Retry-After`; body ≤ 8 KB |
 
-## 6. Ограничения v1
+## 6. v1 limitations
 
-- Текст до 4000 байт UTF-8; блоб всегда 4137 байт; файлы не поддерживаются.
-- Сроки: 1 час, 24 часа, 7 дней; значение по умолчанию — 24 часа.
-- До 50 000 живых записей по умолчанию; около 210 МБ данных; VPS от 2 ГБ RAM.
-- Один экземпляр обслуживает оба языка: русский и английский списки по 7776 слов; язык слов следует за языком интерфейса, получатель определяет его по алфавиту.
-- Нет аккаунтов, истории сообщений, ссылок на конкретное сообщение и восстановления слов.
-- Поддержка: iOS 16+, Android 10+ (рекомендуется 3 ГБ+), современные Chrome/Edge/Firefox; iPhone 7 / iOS 15 — вне поддержки.
-- Слова и текст не выживают очистку вкладки/устройства: их нужно передать или сохранить до закрытия.
+- Text up to 4000 bytes UTF-8; the blob is always 4137 bytes; files are not supported.
+- Lifetimes: 1 hour, 24 hours, 7 days; the default is 24 hours.
+- Up to 50 000 live records by default; about 210 MB of data; VPS from 2 GB RAM.
+- One instance serves both languages: Russian and English lists of 7776 words each; the word language follows the interface language, and the recipient detects it by alphabet.
+- No accounts, message history, per-message links or word recovery.
+- Support: iOS 16+, Android 10+ (3 GB+ recommended), modern Chrome/Edge/Firefox; iPhone 7 / iOS 15 are out of support.
+- Words and text do not survive clearing the tab or the device: pass them on or save them before closing.
 
-## 7. Эксплуатация и ёмкость
+## 7. Operations and capacity
 
-- Единственный «healthcheck» — `GET /` и успешный вход в API; отдельной страницы метрик нет и не планируется (не раскрывать метаданные).
-- Логи: приложение не пишет запросы; nginx не пишет access; ошибки — только crit и только в память/journald.
-- Ёмкость: 50 000 записей ≈ 210 МБ; 200 000 ≈ 900 МБ–1 ГБ и 4 ГБ RAM — на VPS с 1 ГБ нереально.
-- Обновление: остановка сервиса, `npm ci --omit=dev`, применение `schema.sql` при изменениях, запуск; подробности — `docs/SELF_HOST.md`.
-- Бэкапы и снапшоты провайдера установка не трогает: копии диска могут хранить шифртекст и метаданные дольше срока жизни. Оператору рекомендуется отключить их или учитывать риск — предупреждение в `docs/SELF_HOST.md`, `PRIVACY.md`, `docs/THREAT_MODEL.md` (R15).
+- The only health check is `GET /` and a successful API call; there is no metrics page and none is planned (do not expose metadata).
+- Logs: the app does not log requests; nginx does not write access logs; errors — crit only and only to memory/journald.
+- Capacity: 50 000 records ≈ 210 MB; 200 000 ≈ 900 MB–1 GB and 4 GB RAM — unrealistic on a 1 GB VPS.
+- Updating: stop the service, `npm ci --omit=dev`, apply `schema.sql` when it changed, start; details — `docs/SELF_HOST.md`.
+- Backups and provider snapshots are left alone by the installation: disk copies may keep ciphertext and metadata longer than the lifetime. Operators are advised to disable them or account for the risk — warning in `docs/SELF_HOST.md`, `PRIVACY.md`, `docs/THREAT_MODEL.md` (R15).
 
-## 8. Что изменится: единый двуязычный сайт (v1.0)
+## 8. What changed: one bilingual site (v1.0)
 
-- Добавлены `words/en.txt` (7776 английских слов, утверждён автором проекта 13.12.2026 как v1 после личного просмотра; независимая вычитка носителем не проводилась — осознанное исключение), `locales/ru.json` + `locales/en.json`, `web/js/i18n.js` и переключатель RU/EN; service worker кэширует локали; язык слов следует за языком интерфейса. `APP_LANG` (ru|en) — язык интерфейса по умолчанию: сервер передаёт его в HTML как `data-default-lang`, клиент выбирает сохранённый выбор → язык браузера (ru/en) → `APP_LANG` → английский.
-- Один сайт и домен: RU и EN внутри; выбор языка запоминается в `localStorage`; без GeoIP.
-- Язык слов автоматически совпадает с языком интерфейса (отдельного селектора нет); получатель вводит слова, клиент определяет список по алфавиту (кириллица/латиница), смешанный ввод даёт понятную ошибку; API, БД, криптография и размеры не меняются.
-- Установщик `install.sh` ставит оба языка одной командой; `--lang` заменяется на `--default-lang`.
-- Переключатель RU/EN доступен в шапке в любой момент.
+- Added `words/en.txt` (7776 English words, approved by the project author on 13.12.2026 as v1 after a personal review; no independent native-speaker proofreading — a deliberate exception), `locales/ru.json` + `locales/en.json`, `web/js/i18n.js` and the RU/EN switcher; the service worker caches the locales; the word language follows the interface language. `APP_LANG` (ru|en) is the default interface language: the server passes it in the HTML as `data-default-lang`, and the client picks the saved choice → browser language (ru/en) → `APP_LANG` → English.
+- One site and one domain: RU and EN inside; the language choice is remembered in `localStorage`; no GeoIP.
+- The word language automatically matches the interface language (no separate selector); the recipient types the words, the client detects the list by alphabet (Cyrillic/Latin), mixed input gives a clear error; API, DB, cryptography and sizes are unchanged.
+- The `install.sh` installer installs both languages in one command; `--lang` is replaced by `--default-lang`.
+- The RU/EN switcher is available in the header at any time.
 
-## 9. Ссылки
+## 9. References
 
-- `docs/THREAT_MODEL.md` — модель угроз и остаточные риски.
-- `docs/SELF_HOST.md` — ручная установка и чек-лист беты.
-- `PRIVACY.md` — какие данные хранятся и сколько.
-- `SECURITY.md` — как сообщить об уязвимости.
-- `CHANGELOG.md` — история изменений.
-
-
+- `docs/THREAT_MODEL.md` — threat model and residual risks.
+- `docs/SELF_HOST.md` — manual installation and the beta checklist.
+- `docs/DOCKER.md` — Docker deployment.
+- `PRIVACY.md` — what data is stored and for how long.
+- `SECURITY.md` — how to report a vulnerability.
+- `CHANGELOG.md` — change history.

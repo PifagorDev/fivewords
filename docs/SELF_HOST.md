@@ -1,77 +1,81 @@
-# Ручная установка на VPS и установщик install.sh (v1.1)
+# Manual VPS installation and the install.sh installer (v1.2)
 
-Дата: 11.12.2026; обновлено 15.12.2026 (проверено на VPS: Ubuntu 24.04.5, Webdock Essential 2 ГБ/15 ГБ; реальные iPhone iOS 16+ и Android 10+ — без замечаний). Статус: ручная установка проверена на бете; установщик `deploy/install.sh` (v1.1.0) прошёл полный цикл 15.12.2026 на новом тестовом VPS (Ubuntu 24.04.4/24.04.5 x86_64, KVM, 2 ГБ) и домене: установка (включая интерактивный мастер в TTY), пост-проверки, Playwright RU/EN, `--update` 1.0.0 → 1.1.0, повторный идемпотентный запуск, откат при сбое `--update`, `--uninstall --keep-db`/`--drop-db`; Debian 12 проверен 15.12.2026 на новом поддомене полным циклом; Debian 13 и arm64 ожидают проверки.
+English · [Русский](SELF_HOST.ru.md)
 
-Экземпляр ставится сразу двуязычным: RU и EN, один `install.sh` и `--default-lang`; ручные шаги ниже остаются запасным вариантом и описанием того, что автоматизирует установщик.
+Date: 11.12.2026; updated 15.12.2026 (verified on a VPS: Ubuntu 24.04.5, Webdock Essential 2 GB/15 GB; real iPhone iOS 16+ and Android 10+ — no issues). Status: manual installation is verified on the beta; the `deploy/install.sh` installer completed the full cycle on 15.12.2026 on test VPSes and domains: v1.1.0 on Ubuntu 24.04.4/24.04.5 x86_64 (KVM, 2 GB) — install (including the interactive wizard in a TTY), post-checks, Playwright RU/EN, `--update` 1.0.0 → 1.1.0, idempotent re-run, rollback on a failed `--update`, `--uninstall --keep-db`/`--drop-db`; Debian 12 on a new subdomain with the same full cycle; v1.2.0 on Ubuntu 22.04.5 x86_64 (KVM, 2 GB) — `--dry-run`, non-interactive install from a local archive, post-checks, Playwright RU/EN, `--update` 1.2.0 → 1.2.0, rollback on a failed `--update`, `--uninstall --drop-db`; v1.2.0 on Debian 13 (trixie) x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Debian repositories; v1.2.0 on Ubuntu 24.04.5 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.4 LTS from the official repository; v1.2.0 on Ubuntu 26.04.1 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Ubuntu repositories; arm64 awaits verification.
 
-Матрица: Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13; x86_64 или arm64; KVM/VMware/Hyper-V/bare metal; минимум 1 vCPU (2 рекомендуется), 2 ГБ RAM, 15 ГБ SSD (проверено на бете; рекомендуется 20 ГБ); публичный IPv4; порты 80/443; домен; root/sudo; чистый VPS. Не поддерживается: Windows, shared hosting, PaaS, Kubernetes, Docker-only, OpenVZ/LXC без systemd, 1 ГБ RAM, 32-bit, боевой сервис за Cloudflare-прокси.
+An instance is installed bilingual from the start: RU and EN, one `install.sh` and `--default-lang`; the manual steps below remain a fallback and a description of what the installer automates.
 
-Файлы из репозитория, которые здесь используются:
+If the server already runs something else or you do not want to install packages into the system, use Docker: `docs/DOCKER.md` (in Russian — `docs/DOCKER.ru.md`). This guide and `install.sh` expect a clean VPS.
 
-| Файл | Куда попадает |
+Matrix: Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13; x86_64 or arm64; KVM/VMware/Hyper-V/bare metal; minimum 1 vCPU (2 recommended), 2 GB RAM, 15 GB SSD (verified on the beta; 20 GB recommended); public IPv4; ports 80/443; a domain; root/sudo; a clean VPS. Not supported: Windows, shared hosting, PaaS, Kubernetes, Docker-only installation (Docker deployment is a separate way, see `docs/DOCKER.md`), OpenVZ/LXC without systemd, 1 GB RAM, 32-bit, a production service behind a Cloudflare proxy.
+
+Repository files used here:
+
+| File | Where it goes |
 | --- | --- |
-| `deploy/nginx.conf` | `/etc/nginx/sites-available/sunduk` |
-| `deploy/sunduk.service` | `/etc/systemd/system/sunduk.service` |
-| `deploy/schema.sql` | применяется к базе `sunduk` |
-| `deploy/grants.sql` | сужает права `sunduk_app` до `sunduk.secrets` |
-| `deploy/.env.example` | основа для `/etc/sunduk/sunduk.env` |
+| `deploy/nginx.conf` | `/etc/nginx/sites-available/fivewords` |
+| `deploy/fivewords.service` | `/etc/systemd/system/fivewords.service` |
+| `deploy/schema.sql` | applied to the `fivewords` database |
+| `deploy/grants.sql` | narrows `fivewords_app` privileges to `fivewords.secrets` |
+| `deploy/.env.example` | basis for `/etc/fivewords/fivewords.env` |
 
-Пароли и `SERVER_SECRET` не печатаются в чат и не коммитятся. В репозитории их нет; на сервере они лежат только в `/etc/sunduk/sunduk.env` с правами `root:root 0600`.
+Passwords and `SERVER_SECRET` are never printed to chat and never committed. They are not in the repository; on the server they live only in `/etc/fivewords/fivewords.env` with `root:root 0600`.
 
-## 0. Установщик одной командой (v1.1)
+## 0. One-command installer (v1.2)
 
-`deploy/install.sh` автоматизирует шаги 1–8 ниже и добавляет проверки, откат и управление установкой. Никакого `curl | bash`: скрипт скачивается, сверяется по SHA-256 и запускается как файл.
+`deploy/install.sh` automates steps 1–8 below and adds checks, rollback and installation management. No `curl | bash`: the script is downloaded, verified by SHA-256 and run as a file.
 
-Установка из GitHub Release одной строкой (скачивание → проверка SHA-256 → запуск мастера):
+One-line install from the GitHub Release (download → SHA-256 check → run the wizard):
 
 ```bash
-curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v1.1.0/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v1.1.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
+curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v1.2.0/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v1.2.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
 ```
 
 ```bash
-sudo bash install.sh                                   # интерактивный мастер: спросит домен и email
+sudo bash install.sh                                   # interactive wizard: asks for domain and email
 sudo bash install.sh --domain example.com --email admin@example.com
-sudo bash install.sh --dry-run --domain example.com    # только проверки и план, без изменений
-sudo bash install.sh --update --source /root/fivewords-1.1.0.tar.gz
-sudo bash install.sh --uninstall --keep-db             # или --drop-db
+sudo bash install.sh --dry-run --domain example.com    # checks and plan only, no changes
+sudo bash install.sh --update --source /root/fivewords-1.2.0.tar.gz
+sudo bash install.sh --uninstall --keep-db             # or --drop-db
 ```
 
-Без флагов запускается интерактивный мастер: спрашивает домен и email (с проверкой и повтором при ошибке), после проверок показывает сводку и спрашивает подтверждение `Start installation? [Y/n]`; при повторном запуске домен и email берутся из состояния. Язык сообщений установщика — английский по умолчанию (репозиторий англоязычный), русский включается автоматически при системной локали `ru_*`; переопределение — `INSTALL_LANG=en|ru`, цвета отключаются через `NO_COLOR=1`. Вопрос про язык сайта при установке не задаётся: экземпляр всегда двуязычный.
+With no flags the interactive wizard starts: it asks for the domain and email (with validation and retries), shows a summary after the checks and asks `Start installation? [Y/n]`; on a re-run the domain and email come from the state. The installer's message language is English by default (the repository is English-first); Russian is enabled automatically for a `ru_*` system locale; override with `INSTALL_LANG=en|ru`; colours are disabled via `NO_COLOR=1`. There is no question about the site language: an instance is always bilingual.
 
-| Флаг | Назначение |
+| Flag | Purpose |
 | --- | --- |
-| `--domain <fqdn>` | домен; A-запись должна уже указывать на IPv4 сервера, AAAA лучше убрать |
-| `--email <address>` | email для Let's Encrypt (необязательно; без него — `--register-unsafely-without-email`) |
-| `--default-lang ru\|en` | `APP_LANG`: язык интерфейса по умолчанию для браузеров, чей язык не ru и не en (по умолчанию `en`); ru/en-браузеры получают свой язык, переключатель RU/EN в шапке |
-| `--source <путь>` | локальный каталог или tar(.gz) с кодом — для тестов до публикации (или если не хотите ждать релизного URL) |
-| `--dry-run` | только проверки и план; сервер не меняется |
-| `--non-interactive` | не задавать вопросов; отсутствующие значения — ошибка |
-| `--update` | обновить код приложения из `--source` или закреплённого релизного архива |
-| `--uninstall` | удалить приложение; БД — по вопросу или `--keep-db` / `--drop-db` (в `--non-interactive` без флага сохраняется) |
-| `--certbot-staging` | тестовый сертификат Let's Encrypt staging (только для отладки) |
-| `--help`, `--version` | справка и версия установщика |
+| `--domain <fqdn>` | domain; the A record must already point to the server's IPv4, AAAA is best removed |
+| `--email <address>` | email for Let's Encrypt (optional; without it — `--register-unsafely-without-email`) |
+| `--default-lang ru\|en` | `APP_LANG`: default interface language for browsers whose language is not ru or en (default `en`); ru/en browsers get their own language, the RU/EN switcher stays in the header |
+| `--source <path>` | local directory or tar(.gz) with the code — for testing before a release (or if you do not want to wait for the release URL) |
+| `--dry-run` | checks and plan only; the server is not changed |
+| `--non-interactive` | ask no questions; missing values are an error |
+| `--update` | update the application code from `--source` or the pinned release archive |
+| `--uninstall` | remove the application; the DB — by prompt or `--keep-db` / `--drop-db` (in `--non-interactive` it is kept unless a flag is given) |
+| `--certbot-staging` | a test Let's Encrypt staging certificate (debugging only) |
+| `--help`, `--version` | installer help and version |
 
-Что проверяется до любых изменений: ОС (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13), архитектура (x86_64/arm64), systemd и отсутствие контейнера, RAM (минимум: ядро должно видеть не меньше 1500 МиБ; у Webdock Essential «2 ГБ» ядро видит ~1672 МиБ — это нормально и даёт предупреждение), диск (15+ ГБ всего, 3+ ГБ свободно), порты 80/443/3000, отсутствие чужих nginx-сайтов, пользовательских баз MariaDB и чужого Node.js, DNS (A → IPv4 сервера; AAAA с чужим IPv6 — предупреждение), доступность источника кода. При ошибке проверок установка не начинается.
+What is checked before any changes: OS (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13), architecture (x86_64/arm64), systemd and no container, RAM (minimum: the kernel must report at least 1500 MiB; on Webdock Essential "2 GB" the kernel reports ~1672 MiB — normal, with a warning), disk (15+ GB total, 3+ GB free), ports 80/443/3000, no foreign nginx sites, user MariaDB databases or foreign Node.js, DNS (A → the server's IPv4; AAAA with a foreign IPv6 — warning), source availability. If any check fails, installation does not start.
 
-Что делает установка: `apt update/upgrade`; базовые пакеты и `libatomic1`; swap off, core-дампы 0, journald volatile; ufw (SSH, 80/443); Node.js **v26.14.0** с проверкой SHA-256 (x64/arm64); MariaDB 11.4 LTS из официального репозитория (`bind-address=127.0.0.1`, `event_scheduler=ON`, `performance_schema=OFF`); системный пользователь `sunduk`; код в `/opt/sunduk` (`root:root`, 755/644, `npm ci --omit=dev`); случайные `sunduk_<12 hex>`, `sunduk_<8 hex>`, пароль БД и `SERVER_SECRET` (генерируются на сервере и не выводятся); `/etc/sunduk/sunduk.env` (`root:root 0600`); `schema.sql` и права только `SELECT/INSERT/UPDATE/DELETE` на `<db>.secrets`; `sunduk.service` с hardening; nginx + сертификат Let's Encrypt (`certbot certonly --nginx`), финальный конфиг с редиректом HTTP → HTTPS, `server_tokens off`, `access_log off`, `error_log stderr crit`, deploy-hook перезагрузки nginx; проверки главной, API, HTTPS/HSTS/CSP, локалей и слов, прав БД, логов, `certbot renew --dry-run`. Состояние — `/etc/sunduk/install.env`; копия установщика — `/usr/local/sbin/sunduk-install`.
+What the installation does: `apt update/upgrade`; base packages and `libatomic1`; swap off, core dumps 0, volatile journald; ufw (SSH, 80/443); Node.js **v26.14.0** with a SHA-256 check (x64/arm64); MariaDB 11.4 LTS from the official repository, or MariaDB 11.8 LTS from Debian repositories on Debian 13 and from Ubuntu repositories on Ubuntu 26.04 (`bind-address=127.0.0.1`, `event_scheduler=ON`, `performance_schema=OFF`); system user `fivewords`; code in `/opt/fivewords` (`root:root`, 755/644, `npm ci --omit=dev`); random `fivewords_<12 hex>`, `fivewords_<8 hex>`, DB password and `SERVER_SECRET` (generated on the server, never printed); `/etc/fivewords/fivewords.env` (`root:root 0600`); `schema.sql` and privileges only `SELECT/INSERT/UPDATE/DELETE` on `<db>.secrets`; `fivewords.service` with hardening; nginx + Let's Encrypt certificate (`certbot certonly --nginx`), final config with HTTP → HTTPS redirect, `server_tokens off`, `access_log off`, `error_log stderr crit`, a deploy hook reloading nginx; checks of the home page, API, HTTPS/HSTS/CSP, locales and word lists, DB privileges, logs, `certbot renew --dry-run`. State — `/etc/fivewords/install.env`; installer copy — `/usr/local/sbin/fivewords-install`.
 
-Повторный запуск поверх своей установки идемпотентен: секреты, база и сертификат сохраняются. `--update` собирает новый код в `/opt/sunduk.new`, останавливает сервис, подменяет каталог (старый — `/opt/sunduk.prev`), применяет `schema.sql` (идемпотентно) и запускает; при ошибке возвращает предыдущую версию и перезапускает её. `--uninstall` удаляет службу, юнит, сайт nginx, сертификат, `sunduk.env` (shred), код, копию установщика и пользователя; пакеты (nginx, MariaDB, certbot, ufw), Node.js в `/opt/node` и правила ufw остаются. `--default-lang` при повторном запуске меняет только `APP_LANG` в существующем `sunduk.env`. После `--uninstall --keep-db` на сервере остаётся БД, поэтому повторная установка потребует сначала удалить её вручную (установщик печатает готовую команду и предупреждение).
+A re-run over our own installation is idempotent: secrets, database and certificate are kept. `--update` stages the new code in `/opt/fivewords.new`, stops the service, swaps the directory (the old one is `/opt/fivewords.prev`), applies `schema.sql` (idempotent) and starts; on failure it restores the previous version and restarts it. `--uninstall` removes the service, unit, nginx site, certificate, `fivewords.env` (shredded), code, installer copy and user; packages (nginx, MariaDB, certbot, ufw), Node.js in `/opt/node` and ufw rules stay. On a re-run `--default-lang` changes only `APP_LANG` in the existing `fivewords.env`. After `--uninstall --keep-db` the database stays on the server, so a new installation first requires deleting it manually (the installer prints the ready command and a warning).
 
-При ошибке на чистой установке выполняется откат: удаляются созданные служба, сайт nginx, сертификат, база и пользователь БД, `sunduk.env`, код, пользователь `sunduk`, Node.js (если его ставил установщик); пакеты apt остаются, повторный запуск разрешён. В исходниках `deploy/install.sh` `SOURCE_SHA256` — нулевая заглушка: без `--source` такой скрипт честно отказывается работать (fail-closed). В релизном ассете `install.sh` из GitHub Release закреплён SHA-256 архива `fivewords-1.1.0.tar.gz`; скрипт сам скачивает архив по `SOURCE_URL` и проверяет его SHA-256.
+On a failure during a clean install a rollback runs: everything created is removed — the service, nginx site, certificate, database and DB user, `fivewords.env`, code, the `fivewords` user, Node.js (if the installer installed it); apt packages stay and a re-run is allowed. In the source `deploy/install.sh` `SOURCE_SHA256` is a zero placeholder: without `--source` such a script honestly refuses to work (fail-closed). In the release `install.sh` asset from the GitHub Release the SHA-256 of the `fivewords-1.2.0.tar.gz` archive is pinned; the script downloads the archive from `SOURCE_URL` and checks its SHA-256.
 
-## Снапшоты и бэкапы провайдера — предупреждение
+## Provider snapshots and backups — warning
 
-Установка не отключает и не проверяет автоматические снапшоты и резервные копии VPS-провайдера: проект открытый и ставится на самые разные серверы, у каждого провайдера свои правила. Это не блокер установки, но риск, о котором нужно знать:
+The installation neither disables nor checks the VPS provider's automatic snapshots and backups: the project is open and is installed on very different servers, and every provider has its own rules. This is not an installation blocker, but a risk to be aware of:
 
-- снапшот и бэкап — копия всего диска: в ней остаются база с шифртекстами и метаданными (`address`, `revoke_hash`, сроки), файл `/etc/sunduk/sunduk.env` и конфиги;
-- копия может жить дольше срока жизни секрета и после его прочтения или удаления: обещание «исчезает по TTL / после чтения» относится к живому серверу, а не к архивам провайдера;
-- открытый текст при этом не раскрывается: на сервере только шифртекст, ключ выводится из пяти слов в браузере; риск — долгое хранение шифртекста и метаданных и доступ к ним провайдера или атакующего;
-- восстановление старого снапшота возвращает прочитанный блоб (шифртекст) — открыть его сможет только тот, у кого есть пять слов;
-- собственные резервные копии (`mysqldump` и т. п.) не должны включать таблицу `secrets` (`--ignore-table=sunduk.secrets`).
+- a snapshot or backup is a copy of the whole disk: it keeps the database with ciphertexts and metadata (`address`, `revoke_hash`, timestamps), `/etc/fivewords/fivewords.env` and configs;
+- a copy may outlive a secret's lifetime and a read or delete: the promise "disappears on TTL / after reading" applies to the live server, not to provider archives;
+- plaintext is not exposed: the server holds only ciphertext, and the key is derived from the five words in the browser; the risk is long-term retention of ciphertext and metadata and access to them by the provider or an attacker;
+- restoring an old snapshot brings a read blob (ciphertext) back — only someone with the five words can open it;
+- your own backups (`mysqldump` and the like) must not include the `secrets` table (`--ignore-table=fivewords.secrets`).
 
-Если это неприемлемо — отключите снапшоты и бэкапы в панели провайдера (если он это позволяет) или выберите провайдера без них. Для особенно чувствительных секретов не используйте инстанс с включёнными автобэкапами. Подробнее — `PRIVACY.md` и `docs/THREAT_MODEL.md` (R15).
+If that is unacceptable, disable snapshots and backups in the provider panel (if the provider allows it) or choose a provider without them. For especially sensitive secrets do not use an instance with automatic backups enabled. More — `PRIVACY.md` and `docs/THREAT_MODEL.md` (R15).
 
-## 1. Проверить сервер
+## 1. Check the server
 
 ```bash
 cat /etc/os-release
@@ -82,34 +86,34 @@ systemctl --version | head -n 1
 ss -ltnp 'sport = :80 or sport = :443'
 ```
 
-Ожидаем: поддерживаемая ОС, x86_64 или aarch64, RAM ≥ 2 ГБ, диск ≥ 20 ГБ, порты 80/443 свободны, systemd есть. Если на сервере уже стоят чужие nginx или MariaDB с боевыми конфигурациями — остановиться: v1 такие случаи не поддерживает (как и будущий установщик).
+Expect: a supported OS, x86_64 or aarch64, RAM ≥ 2 GB, disk ≥ 20 GB, ports 80/443 free, systemd present. If the server already has foreign nginx or MariaDB with production configs — stop: v1 does not support such cases (nor will the future installer).
 
-DNS домена должен указывать на этот сервер до выпуска сертификата:
+The domain's DNS must point to this server before the certificate is issued:
 
 ```bash
 dig +short example.com A
 dig +short example.com AAAA
 ```
 
-Если AAAA не нужен, уберите AAAA-запись у регистратора, чтобы Let's Encrypt не ходил по IPv6. Снапшоты и автобэкапы провайдера установка не отключает и не проверяет — см. предупреждение в начале документа.
+If AAAA is not needed, remove the AAAA record at the registrar so Let's Encrypt does not go over IPv6. The installation does not disable or check provider snapshots and automatic backups — see the warning at the top of this document.
 
-## 2. Хост: обновления, swap, логи, firewall
+## 2. Host: updates, swap, logs, firewall
 
 ```bash
 apt-get update && apt-get -y upgrade
 
-# swap и core-дампы не нужны: в подкачку и дампы могут попасть данные из памяти.
+# swap and core dumps are not needed: memory data could end up in swap or dumps.
 swapoff -a
 sed -i '/\sswap\s/d' /etc/fstab
-printf '* hard core 0\n' > /etc/security/limits.d/90-sunduk.conf
+printf '* hard core 0\n' > /etc/security/limits.d/90-fivewords.conf
 
-# journald в память: логи не выживают перезагрузку.
+# journald in memory: logs do not survive a reboot.
 mkdir -p /etc/systemd/journald.conf.d
-printf '[Journal]\nStorage=volatile\nSystemMaxUse=64M\n' > /etc/systemd/journald.conf.d/90-sunduk.conf
+printf '[Journal]\nStorage=volatile\nSystemMaxUse=64M\n' > /etc/systemd/journald.conf.d/90-fivewords.conf
 systemctl restart systemd-journald
 
-# Firewall: наружу только SSH, HTTP и HTTPS. Порт приложения 3000 закрыт.
-# Порты открываем явно: профиль 'Nginx Full' появляется только после установки nginx.
+# Firewall: only SSH, HTTP and HTTPS are public. The app port 3000 stays closed.
+# Open the ports explicitly: the 'Nginx Full' profile appears only after nginx is installed.
 apt-get -y install ufw
 ufw allow OpenSSH
 ufw allow 80/tcp
@@ -118,11 +122,11 @@ ufw --force enable
 ufw status verbose
 ```
 
-## 3. Node.js 26 LTS (pinned, с проверкой SHA-256)
+## 3. Node.js 26 LTS (pinned, SHA-256 verified)
 
-Версию взять актуальную 26.x с nodejs.org; для arm64 заменить `x64` на `arm64`.
+Take the current 26.x version from nodejs.org; for arm64 replace `x64` with `arm64`. Any current Node.js LTS line — 22, 24 or 26 — is enough for the app (all three are tested in CI); the recommended 26.14.0 with a SHA-256 check is pinned below.
 
-На минимальном Ubuntu 24.04 нет `libatomic1` — без него `node` не запускается (`error while loading shared libraries: libatomic.so.1`). Установка занимает секунды.
+A minimal Ubuntu 24.04 lacks `libatomic1` — without it `node` does not start (`error while loading shared libraries: libatomic.so.1`). The install takes seconds.
 
 ```bash
 apt-get -y install libatomic1
@@ -142,9 +146,9 @@ ln -sf /opt/node/bin/npx /usr/local/bin/npx
 node -v && npm -v
 ```
 
-## 4. MariaDB 11.4 LTS
+## 4. MariaDB 11.4 LTS (11.8 LTS on Debian 13 and Ubuntu 26.04)
 
-Официальный скрипт добавления репозитория сначала скачиваем и просматриваем, потом запускаем:
+The official repository setup script is downloaded and reviewed first, then run:
 
 ```bash
 curl -fsSL -o /tmp/mariadb_repo_setup https://r.mariadb.com/downloads/mariadb_repo_setup
@@ -156,10 +160,18 @@ DEBIAN_FRONTEND=noninteractive apt-get -y install mariadb-server
 mariadb --version
 ```
 
-Конфигурация: слушать только localhost, включить планировщик событий (очистка истёкших записей), отключить тяжёлый performance_schema для 2 ГБ VPS. General/slow/binlog по умолчанию выключены.
+On Debian 13 (trixie) and Ubuntu 26.04 (resolute) the official MariaDB 11.4 repository has no packages — install MariaDB 11.8 LTS from the distribution repositories instead:
 
 ```bash
-cat > /etc/mysql/mariadb.conf.d/90-sunduk.cnf <<'EOF'
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get -y install mariadb-server
+mariadb --version
+```
+
+Configuration: listen on localhost only, enable the event scheduler (cleanup of expired rows), disable the heavy performance_schema for a 2 GB VPS. General/slow/binlog are off by default.
+
+```bash
+cat > /etc/mysql/mariadb.conf.d/90-fivewords.cnf <<'EOF'
 [mysqld]
 bind-address = 127.0.0.1
 event_scheduler = ON
@@ -171,126 +183,126 @@ systemctl restart mariadb
 mariadb -e "SHOW VARIABLES LIKE 'event_scheduler'; SHOW VARIABLES LIKE 'bind_address';"
 ```
 
-## 5. Код, пользователь приложения и база
+## 5. Code, application user and database
 
 ```bash
-useradd --system --no-create-home --home-dir /opt/sunduk --shell /usr/sbin/nologin sunduk
+useradd --system --no-create-home --home-dir /opt/fivewords --shell /usr/sbin/nologin fivewords
 
-# Вариант А: приватный репозиторий и deploy key только на сервере.
-git clone --depth 1 git@github.com:<owner>/sunduk.git /opt/sunduk
+# Option A: private repository and a deploy key on the server only.
+git clone --depth 1 git@github.com:<owner>/fivewords.git /opt/fivewords
 
-# Вариант Б: rsync с локальной машины, без .git и .env.
-# rsync -a --exclude .git --exclude .env --exclude node_modules ./ user@server:/opt/sunduk/
+# Option B: rsync from your local machine, without .git and .env.
+# rsync -a --exclude .git --exclude .env --exclude node_modules ./ user@server:/opt/fivewords/
 
-cd /opt/sunduk
+cd /opt/fivewords
 npm ci --omit=dev --no-audit --no-fund
 ```
 
-Вендорные файлы (`web/vendor/libsodium`), QR и `web/js/donate-data.js` лежат в репозитории — на сервере ничего собирать не нужно.
+Vendor files (`web/vendor/libsodium`), QR codes and `web/js/donate-data.js` are in the repository — nothing needs to be built on the server.
 
-Права: приложение только читает свои файлы.
+Permissions: the application only reads its files.
 
 ```bash
-chown -R root:root /opt/sunduk
-find /opt/sunduk -type d -exec chmod 755 {} \;
-find /opt/sunduk -type f -exec chmod 644 {} \;
+chown -R root:root /opt/fivewords
+find /opt/fivewords -type d -exec chmod 755 {} \;
+find /opt/fivewords -type f -exec chmod 644 {} \;
 ```
 
-База и пользователь. Пароль сгенерировать здесь и сохранить в менеджере паролей; в чат и репозиторий его не копировать.
+Database and user. Generate the password here and keep it in a password manager; do not copy it to chat or the repository.
 
 ```bash
 DB_PASSWORD="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
 echo "$DB_PASSWORD"
 
 mariadb -u root <<SQL
-CREATE DATABASE IF NOT EXISTS sunduk CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'sunduk_app'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
-CREATE USER IF NOT EXISTS 'sunduk_app'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD}';
-GRANT SELECT, INSERT, UPDATE, DELETE ON sunduk.* TO 'sunduk_app'@'localhost';
-GRANT SELECT, INSERT, UPDATE, DELETE ON sunduk.* TO 'sunduk_app'@'127.0.0.1';
+CREATE DATABASE IF NOT EXISTS fivewords CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'fivewords_app'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
+CREATE USER IF NOT EXISTS 'fivewords_app'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD}';
+GRANT SELECT, INSERT, UPDATE, DELETE ON fivewords.* TO 'fivewords_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON fivewords.* TO 'fivewords_app'@'127.0.0.1';
 SQL
 
-mariadb -u root sunduk < /opt/sunduk/deploy/schema.sql
-mariadb -u root < /opt/sunduk/deploy/grants.sql
+mariadb -u root fivewords < /opt/fivewords/deploy/schema.sql
+mariadb -u root < /opt/fivewords/deploy/grants.sql
 ```
 
-`grants.sql` сужает права с `sunduk.*` до `sunduk.secrets`; порядок важен — сначала схема, потом grants.
+`grants.sql` narrows privileges from `fivewords.*` to `fivewords.secrets`; the order matters — schema first, then grants.
 
-## 6. Секреты и `/etc/sunduk/sunduk.env`
+## 6. Secrets and `/etc/fivewords/fivewords.env`
 
 ```bash
-install -d -m 0755 /etc/sunduk
-cp /opt/sunduk/deploy/.env.example /etc/sunduk/sunduk.env
+install -d -m 0755 /etc/fivewords
+cp /opt/fivewords/deploy/.env.example /etc/fivewords/fivewords.env
 
-# 32 случайных байта в base64url: ровно 43 символа, как требует config.js.
+# 32 random bytes in base64url: exactly 43 characters, as config.js requires.
 openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 ```
 
-Открыть `/etc/sunduk/sunduk.env` в редакторе и заполнить:
+Open `/etc/fivewords/fivewords.env` in an editor and fill in:
 
-| Переменная | Значение на VPS |
+| Variable | Value on the VPS |
 | --- | --- |
-| `HOST` | `127.0.0.1` — приложение не должно слушать наружу |
+| `HOST` | `127.0.0.1` — the app must not listen publicly |
 | `PORT` | `3000` |
-| `APP_LANG` | `ru` или `en` — язык интерфейса по умолчанию для браузеров с другими языками; клиент переключает RU/EN |
-| `TRUST_PROXY` | `true` — приложение стоит за nginx |
+| `APP_LANG` | `ru` or `en` — default interface language for browsers with other languages; the client switches RU/EN |
+| `TRUST_PROXY` | `true` — the app sits behind nginx |
 | `DB_HOST` | `127.0.0.1` |
-| `DB_PORT` | `3306` (стандартный порт MariaDB) |
-| `DB_NAME` | `sunduk` |
-| `DB_USER` | `sunduk_app` |
-| `DB_PASSWORD` | сгенерированный пароль из шага 5 |
+| `DB_PORT` | `3306` (the standard MariaDB port) |
+| `DB_NAME` | `fivewords` |
+| `DB_USER` | `fivewords_app` |
+| `DB_PASSWORD` | the generated password from step 5 |
 | `DB_POOL_SIZE` | `10` |
 | `MAX_SECRETS` | `50000` |
-| `SERVER_SECRET` | 43 символа base64url из команды выше |
+| `SERVER_SECRET` | 43 base64url characters from the command above |
 
 ```bash
-chown root:root /etc/sunduk/sunduk.env
-chmod 600 /etc/sunduk/sunduk.env
-ls -l /etc/sunduk/sunduk.env
+chown root:root /etc/fivewords/fivewords.env
+chmod 600 /etc/fivewords/fivewords.env
+ls -l /etc/fivewords/fivewords.env
 ```
 
-Приложение откажется стартовать, если `DB_PASSWORD` пустой или равен `change-me`, а `SERVER_SECRET` не ровно 43 символа base64url. Это защита от случайного запуска с заглушками.
+The application refuses to start if `DB_PASSWORD` is empty or `change-me`, or if `SERVER_SECRET` is not exactly 43 base64url characters. This protects against accidentally running with placeholders.
 
 ## 7. systemd
 
 ```bash
-install -m 0644 /opt/sunduk/deploy/sunduk.service /etc/systemd/system/sunduk.service
+install -m 0644 /opt/fivewords/deploy/fivewords.service /etc/systemd/system/fivewords.service
 systemctl daemon-reload
-systemctl enable --now sunduk
+systemctl enable --now fivewords
 
-systemctl status sunduk --no-pager
-journalctl -u sunduk -n 30 --no-pager
+systemctl status fivewords --no-pager
+journalctl -u fivewords -n 30 --no-pager
 ss -ltnp | grep 3000
 curl -sI http://127.0.0.1:3000/ | head -n 1
 ```
 
-Ожидаем `active (running)`, порт `127.0.0.1:3000` (не `0.0.0.0`) и ответ `200` на главной. Если сервис падает, смотреть `journalctl -u sunduk`: типичные причины — неверный пароль/порт MariaDB, `SERVER_SECRET` неверной длины, нет прав на `/opt/sunduk`.
+Expect `active (running)`, port `127.0.0.1:3000` (not `0.0.0.0`) and a `200` on the home page. If the service crashes, check `journalctl -u fivewords`: typical causes — wrong MariaDB password/port, wrong `SERVER_SECRET` length, no permissions on `/opt/fivewords`.
 
-## 8. nginx и HTTPS
+## 8. nginx and HTTPS
 
 ```bash
 apt-get -y install nginx certbot python3-certbot-nginx
 
-install -m 0644 /opt/sunduk/deploy/nginx.conf /etc/nginx/sites-available/sunduk
-sed -i 's/example\.com/ваш-домен/g' /etc/nginx/sites-available/sunduk
-ln -sf /etc/nginx/sites-available/sunduk /etc/nginx/sites-enabled/sunduk
+install -m 0644 /opt/fivewords/deploy/nginx.conf /etc/nginx/sites-available/fivewords
+sed -i 's/example\.com/your-domain/g' /etc/nginx/sites-available/fivewords
+ln -sf /etc/nginx/sites-available/fivewords /etc/nginx/sites-enabled/fivewords
 rm -f /etc/nginx/sites-enabled/default
 
 nginx -t
 systemctl reload nginx
 ```
 
-Если IPv6 на сервере выключен, уберите из конфига строку `listen [::]:80;` — иначе `nginx -t` пройдёт, а запуск упадёт с `Address family not supported`.
+If IPv6 is disabled on the server, remove the `listen [::]:80;` line from the config — otherwise `nginx -t` passes but the start fails with `Address family not supported`.
 
-Сертификат:
+Certificate:
 
 ```bash
-certbot --nginx -d ваш-домен --redirect --agree-tos -m admin@ваш-домен -n
+certbot --nginx -d your-domain --redirect --agree-tos -m admin@your-domain -n
 ```
 
-`certbot` сам добавит TLS-блок и редирект HTTP → HTTPS. Флаг `--hsts` не используем: HSTS уже отдаёт приложение, дублировать заголовок не нужно. Если email для Let's Encrypt не нужен (на бете использовался `--register-unsafely-without-email`: письма об истечении Let's Encrypt больше не рассылает), его можно добавить позже через `certbot update_account`.
+`certbot` adds the TLS block and the HTTP → HTTPS redirect itself. We do not use `--hsts`: the application already sends HSTS, no need to duplicate the header. If a Let's Encrypt email is not needed (on the beta `--register-unsafely-without-email` was used: Let's Encrypt no longer sends expiry emails), it can be added later via `certbot update_account`.
 
-**Проверьте блок редиректа.** Certbot создаёт отдельный `server`-блок для порта 80 и не переносит в него `server_tokens off` и `access_log off` из основного конфига: в ответе 301 светится версия nginx, а запросы по HTTP попадают в `/var/log/nginx/access.log`. Добавьте в этот блок:
+**Check the redirect block.** Certbot creates a separate `server` block for port 80 and does not copy `server_tokens off` and `access_log off` from the main config into it: the 301 response reveals the nginx version, and HTTP requests end up in `/var/log/nginx/access.log`. Add to that block:
 
 ```nginx
     server_tokens off;
@@ -298,90 +310,89 @@ certbot --nginx -d ваш-домен --redirect --agree-tos -m admin@ваш-до
     error_log stderr crit;
 ```
 
-Затем `nginx -t && systemctl reload nginx` и удалите старые файлы логов: `rm -f /var/log/nginx/access.log /var/log/nginx/error.log`. Проверено на VPS 14.12.2026.
+Then `nginx -t && systemctl reload nginx` and remove the old log files: `rm -f /var/log/nginx/access.log /var/log/nginx/error.log`. Verified on the VPS on 14.12.2026.
 
-Проверки:
+Checks:
 
 ```bash
-curl -sI http://ваш-домен | head -n 3
-curl -sI https://ваш-домен | grep -iE 'HTTP/|strict-transport-security|content-security-policy|x-frame-options|referrer-policy'
+curl -sI http://your-domain | head -n 3
+curl -sI https://your-domain | grep -iE 'HTTP/|strict-transport-security|content-security-policy|x-frame-options|referrer-policy'
 ```
 
-Ожидаем редирект с HTTP, `200` по HTTPS и заголовки `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
+Expect a redirect from HTTP, `200` over HTTPS and the headers `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
 
-## 9. Чек-лист беты (этап 6)
+## 9. Beta checklist (stage 6)
 
-Проверить на реальном iPhone iOS 16+ и Android 10+ (рекомендуется 3 ГБ+), не только в эмуляторе. Статус беты 14.12.2026: проверено на реальных iPhone и Android — пункты ниже прошли без замечаний.
+Check on a real iPhone iOS 16+ and Android 10+ (3 GB+ recommended), not only in an emulator. Beta status 14.12.2026: verified on real iPhone and Android — the items below passed with no issues.
 
-- отправить текст, получить пять слов, ввести их на втором устройстве, прочитать;
-- повторное открытие по тем же словам — «Не найдено»; статус у отправителя — «Прочитано»;
-- удаление до прочтения — получатель видит ту же generic-ошибку;
-- истечение TTL (1 час) — «Прочитано»/«Не найдено», без раскрытия причины;
-- PWA: установка на Android через `beforeinstallprompt`, на iPhone — вручную «На экран Домой»;
-- офлайн-экран и сохранность введённых слов;
-- тёмная и светлая темы, клавиатурная навигация по выбору срока;
-- донаты: шесть монет, QR, копирование адреса;
-- «Как это устроено» открывается шторкой.
+- send a text, get five words, type them on a second device, read;
+- reopening with the same words — "Not found"; the sender's status — "Read";
+- deleting before reading — the recipient gets the same generic error;
+- TTL expiry (1 hour) — "Read"/"Not found", without revealing why;
+- PWA: install on Android via `beforeinstallprompt`, on iPhone — manually "Add to Home Screen";
+- the offline screen and preservation of the typed words;
+- dark and light themes, keyboard navigation over the lifetime selector;
+- donations: six coins, QR codes, address copying;
+- "How it works" opens as a sheet.
 
-Приватность и эксплуатация:
+Privacy and operations:
 
 ```bash
-# В логах не должно быть IP тестового клиента, слов и токенов.
-grep -rF "<IP телефона>" /var/log/nginx || echo "в nginx-логах IP нет"
-journalctl -u sunduk --since today | grep -F "<IP телефона>" || echo "в journald IP нет"
+# Logs must not contain the test client's IP, words or tokens.
+grep -rF "<phone IP>" /var/log/nginx || echo "no IP in nginx logs"
+journalctl -u fivewords --since today | grep -F "<phone IP>" || echo "no IP in journald"
 
-# В базе только шифртекст и метаданные.
-mariadb -u root sunduk -e "SELECT COUNT(*) AS live, MIN(expires_at) AS min_exp, MAX(expires_at) AS max_exp FROM secrets;"
+# The database holds only ciphertext and metadata.
+mariadb -u root fivewords -e "SELECT COUNT(*) AS live, MIN(expires_at) AS min_exp, MAX(expires_at) AS max_exp FROM secrets;"
 
-# Приложение слушает только localhost.
+# The application listens on localhost only.
 ss -ltnp | grep 3000
 ```
 
-Проверить, что swap отключён (`swapon --show` пуст). Снапшоты и автобэкапы провайдера установка не отключает и не проверяет: если они включены, помните о рисках из предупреждения в начале документа.
+Check that swap is off (`swapon --show` is empty). The installation does not disable or check provider snapshots and automatic backups: if they are enabled, remember the risks from the warning at the top of this document.
 
-## 10. Обновление и удаление
+## 10. Updating and removing
 
-Если установка сделана через `install.sh`, используйте `/usr/local/sbin/sunduk-install --update` и `--uninstall` (раздел 0). Команды ниже — для ручной установки.
+If installed via `install.sh`, use `/usr/local/sbin/fivewords-install --update` and `--uninstall` (section 0). The commands below are for manual installations.
 
-Обновление вручную:
+Manual update:
 
 ```bash
-systemctl stop sunduk
-cd /opt/sunduk
+systemctl stop fivewords
+cd /opt/fivewords
 git fetch --depth 1 origin main
 git reset --hard origin/main
 npm ci --omit=dev --no-audit --no-fund
-chown -R root:root /opt/sunduk
-systemctl start sunduk
-systemctl status sunduk --no-pager
+chown -R root:root /opt/fivewords
+systemctl start fivewords
+systemctl status fivewords --no-pager
 ```
 
-Если менялась схема — повторно применить `deploy/schema.sql` (он идемпотентный, `IF NOT EXISTS`) и при необходимости `deploy/grants.sql`.
+If the schema changed, re-apply `deploy/schema.sql` (it is idempotent, `IF NOT EXISTS`) and `deploy/grants.sql` if needed.
 
-Удаление:
+Removal:
 
 ```bash
-systemctl disable --now sunduk
-rm -f /etc/systemd/system/sunduk.service
+systemctl disable --now fivewords
+rm -f /etc/systemd/system/fivewords.service
 systemctl daemon-reload
 
-rm -f /etc/nginx/sites-enabled/sunduk /etc/nginx/sites-available/sunduk
+rm -f /etc/nginx/sites-enabled/fivewords /etc/nginx/sites-available/fivewords
 nginx -t && systemctl reload nginx
-certbot delete --cert-name ваш-домен
+certbot delete --cert-name your-domain
 
-shred -u /etc/sunduk/sunduk.env 2>/dev/null || rm -f /etc/sunduk/sunduk.env
-mariadb -u root -e "DROP DATABASE sunduk; DROP USER 'sunduk_app'@'localhost'; DROP USER 'sunduk_app'@'127.0.0.1';"
-rm -rf /opt/sunduk
+shred -u /etc/fivewords/fivewords.env 2>/dev/null || rm -f /etc/fivewords/fivewords.env
+mariadb -u root -e "DROP DATABASE fivewords; DROP USER 'fivewords_app'@'localhost'; DROP USER 'fivewords_app'@'127.0.0.1';"
+rm -rf /opt/fivewords
 ```
 
-## 11. Ограничения v1
+## 11. v1 limitations
 
-- Установщик `install.sh` (v1.1) автоматизирует шаги этого документа; ручная установка остаётся запасным вариантом. Чужие nginx/MariaDB и существующие базы данных установщик не поддерживает — нужен чистый VPS.
-- Один экземпляр двуязычный: RU/EN-интерфейс и два списка слов; язык слов следует за интерфейсом.
-- Боевой сервис не ставится за Cloudflare-прокси; без CDN и внешних скриптов.
-- iPhone 7 Plus / iOS 15 не поддерживаются; 2 ГБ Android не гарантируется.
-- Windows, shared hosting, PaaS, Kubernetes и Docker-only не поддерживаются.
-- Установщик проверен 15.12.2026 полным циклом на Ubuntu 24.04 и Debian 12 x86_64: чистая установка, интерактивный мастер, `--update`, откат, `--uninstall`; Debian 13 и arm64 ожидают проверки.
+- The `install.sh` installer (v1.2) automates the steps of this document; manual installation remains a fallback. The installer does not support foreign nginx/MariaDB or existing databases — a clean VPS is required.
+- One instance is bilingual: RU/EN interface and two word lists; the word language follows the interface.
+- A production service is not placed behind a Cloudflare proxy; no CDN or external scripts.
+- iPhone 7 Plus / iOS 15 are not supported; 2 GB Android devices are not guaranteed.
+- Windows, shared hosting, PaaS, Kubernetes and Docker-only are not supported (Docker deployment is a separate way — see `docs/DOCKER.md`).
+- The installer was verified on 15.12.2026 with the full cycle on Ubuntu 22.04, Ubuntu 24.04, Ubuntu 26.04, Debian 12 and Debian 13 x86_64: clean install, post-checks, Playwright RU/EN, `--update`, rollback, `--uninstall`; on Debian 13 and Ubuntu 26.04 MariaDB 11.8 LTS is installed from the distribution repositories; arm64 awaits verification.
 
-Модель угроз — `docs/THREAT_MODEL.md`, приватность — `PRIVACY.md`.
-
+Threat model — `docs/THREAT_MODEL.md`, privacy — `PRIVACY.md`.

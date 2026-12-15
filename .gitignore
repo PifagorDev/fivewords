@@ -23,6 +23,9 @@ words/source/ru_full.txt
 *.seed
 *.tmp
 
+# Generated ready snippets from deploy/docker/up.sh (proxy mode)
+.fivewords-snippets/
+
 # Playwright artifacts
 test-results/
 playwright-report/

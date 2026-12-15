@@ -1,26 +1,28 @@
-# Сторонние компоненты и лицензии
+# Third-party components and licences
 
-Проект распространяется по `AGPL-3.0-only` (см. [`LICENSE`](LICENSE) и [`LICENSING.md`](LICENSING.md)). Ниже — основные сторонние компоненты. Полные тексты лицензий основных компонентов собраны в каталоге [`licenses/`](licenses/README.md); тексты шрифтов, слов и вендорного libsodium лежат в `web/fonts/`, `words/`, `words/en/`, `words/source/` и `web/vendor/`.
+English · [Русский](THIRD_PARTY_NOTICES.ru.md)
 
-| Компонент | Версия / где | Лицензия | Примечание |
+The project is distributed under `AGPL-3.0-only` (see [`LICENSE`](LICENSE) and [`LICENSING.md`](LICENSING.md)). Below are the main third-party components. Full licence texts for the main components are collected in [`licenses/`](licenses/README.md); font, word-list and vendored libsodium texts live in `web/fonts/`, `words/`, `words/en/`, `words/source/` and `web/vendor/`.
+
+| Component | Version / where | Licence | Notes |
 | --- | --- | --- | --- |
-| Node.js | 24/26, среда выполнения | MIT | не входит в исходники проекта |
-| Fastify | 5.12.8 | MIT | сервер; `licenses/fastify-MIT.txt` |
-| mysql2 | 3.26.1 | MIT | драйвер MariaDB; `licenses/mysql2-MIT.txt` |
+| Node.js | 22/24/26, runtime | MIT | not part of the project sources |
+| Fastify | 5.12.9 | MIT | server; `licenses/fastify-MIT.txt` |
+| mysql2 | 3.26.7 | MIT | MariaDB driver; `licenses/mysql2-MIT.txt` |
 | libsodium-wrappers-sumo | 0.8.4 | ISC | `web/vendor/`, `licenses/libsodium-ISC.txt` |
 | Font Onest | `web/fonts/` | SIL OFL 1.1 | `web/fonts/OFL-Onest.txt` |
 | Font Unbounded | `web/fonts/` | SIL OFL 1.1 | `web/fonts/OFL-Unbounded.txt` |
 | Harrix/Russian-Nouns | `words/source/` | MIT | `words/source/Harrix-Russian-Nouns-LICENSE.md` |
-| FrequencyWords | `words/source/`, `words/source/en/` | MIT (код репозитория), CC BY-SA 4.0 (частотные данные) | `words/en/LICENSE-FrequencyWords-MIT.txt`; данные — по `words/LICENSE` |
+| FrequencyWords | `words/source/`, `words/source/en/` | MIT (repository code), CC BY-SA 4.0 (frequency data) | `words/en/LICENSE-FrequencyWords-MIT.txt`; data under `words/LICENSE` |
 | English Speller Database (ESDB, SCOWL v2) | `words/source/en/scowl60.txt` | MIT-like | `words/en/COPYRIGHT-ESDB.txt` |
-| LDNOOBW (List of Dirty… Bad Words) | основа `words/blocklist-en.txt` | CC BY 4.0 | `words/en/LICENSE-LDNOOBW-CC-BY-4.0.txt` |
-| Списки слов `ru.txt`, `en.txt` и выборки | `words/` | CC BY-SA 4.0 | производные данные; `words/LICENSE` |
-| qrcode | 1.5.4, dev/built | MIT | только сборка QR; `licenses/qrcode-MIT.txt` |
-| Playwright | 1.65.2, dev | Apache-2.0 | E2E |
-| ESLint | 10.16.0, dev | MIT | линтер |
-| Prettier | 3.10.2, dev | MIT | форматтер |
-| MariaDB | отдельный сервис | GPLv2 | не входит в сборку приложения |
+| LDNOOBW (List of Dirty… Bad Words) | base for `words/blocklist-en.txt` | CC BY 4.0 | `words/en/LICENSE-LDNOOBW-CC-BY-4.0.txt` |
+| Word lists `ru.txt`, `en.txt` and samples | `words/` | CC BY-SA 4.0 | derived data; `words/LICENSE` |
+| qrcode | 1.5.4, dev/build | MIT | QR generation only; `licenses/qrcode-MIT.txt` |
+| Playwright | 1.66.0, dev | Apache-2.0 | E2E |
+| ESLint | 10.17.0, dev | MIT | linter |
+| Prettier | 3.10.2, dev | MIT | formatter |
+| MariaDB | separate service | GPLv2 | not part of the application build |
 
-Версии зафиксированы в `package-lock.json`. Транзитивные npm-зависимости сохраняют собственные лицензии в своих пакетах; перед релизом проверено, что среди них нет компонентов с несовместимыми лицензиями. Обновляйте этот файл при изменении зависимостей.
+Versions are pinned in `package-lock.json`. Transitive npm dependencies keep their own licences inside their packages; before the release it was verified that none of them has an incompatible licence. Update this file when dependencies change.
 
-Если вы используете форк или сторонние шрифты/словари, проверьте их лицензии отдельно.
+If you use a fork or third-party fonts or word lists, check their licences separately.

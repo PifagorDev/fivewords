@@ -1,114 +1,115 @@
-# Модель угроз
+# Threat Model
 
-Дата: 11.12.2026; обновлено 14.12.2026. Область: v1 (RU/EN), hosted-инстанс и личный self-host. Документ дополняет `docs/ARCHITECTURE.md` и `PRIVACY.md`; порядок сообщения об уязвимости — `SECURITY.md`.
+English · [Русский](THREAT_MODEL.ru.md)
 
-## 1. Что защищаем
+Date: 11.12.2026; updated 14.12.2026. Scope: v1 (RU/EN), the hosted instance and personal self-hosting. This document complements `docs/ARCHITECTURE.md` and `PRIVACY.md`; how to report a vulnerability — `SECURITY.md`.
 
-- **Открытый текст** секрета (до 4000 байт UTF-8).
-- **Пять слов** — единственный носитель ключа; их перехват равносилен чтению.
-- **Мастер-ключ, ключ шифрования и токен отзыва** — существуют только в браузере.
-- **Адрес** — 32 байта, выведенные из слов; связывает запросы, но не раскрывает текст.
-- **Метаданные**: факт существования, срок, время создания и чтения.
-- **Доступность** сервиса и **целостность кода**, который отдаётся браузеру.
+## 1. What we protect
 
-Не защищаем: устройство пользователя, канал передачи слов (голос, мессенджер, бумага) и оператора self-host, который контролирует свой сервер.
+- **Plaintext** of the secret (up to 4000 bytes UTF-8).
+- **The five words** — the only carrier of the key; intercepting them is equivalent to reading.
+- **The master key, encryption key and revoke token** — exist only in the browser.
+- **The address** — 32 bytes derived from the words; links requests but does not reveal the text.
+- **Metadata**: existence, lifetime, creation and read times.
+- **Availability** of the service and the **integrity of the code** served to the browser.
 
-## 2. Участники и допущения
+Not protected: the user's device, the channel used to pass the words (voice, messenger, paper) and the self-host operator who controls their own server.
 
-| Участник | Возможности |
+## 2. Actors and assumptions
+
+| Actor | Capabilities |
 | --- | --- |
-| Отправитель | Знает текст и слова; передаёт слова вне сервера |
-| Получатель | Знает слова; вводит их на сайте |
-| Оператор сервера | Видит адрес, блоб, метаданные; может менять код своего инстанса |
-| Провайдер VPS | Видит диск и сеть; может хранить снапшоты/автобэкапы (R15) |
-| Сетевой атакующий | Может наблюдать и подменять трафик без TLS |
-| Вредоносный клиент | Может слать любые запросы в API |
-| Заражённое устройство | Кейлоггер, расширения, вредоносное ПО |
+| Sender | Knows the text and the words; passes the words outside the server |
+| Recipient | Knows the words; types them into the site |
+| Server operator | Sees the address, blob, metadata; can change the code of their instance |
+| VPS provider | Sees disk and network; may keep snapshots/backups (R15) |
+| Network attacker | Can observe and tamper with traffic without TLS |
+| Malicious client | Can send arbitrary requests to the API |
+| Compromised device | Keylogger, extensions, malware |
 
-Допущения:
+Assumptions:
 
-- TLS настроен корректно, сертификат валиден, HSTS отдаётся по HTTPS.
-- Браузер и libsodium не скомпрометированы; CSP соблюдается.
-- Список слов публичен; его знание не даёт преимущества без слов конкретного сообщения.
-- Слова передаются по отдельному каналу и не попадают в тот же канал, что и ссылка на сервис (у сервиса ссылок нет).
-- Оператор официального инстанса следует описанной архитектуре; self-host оператор доверяется пользователем.
+- TLS is configured correctly, the certificate is valid, HSTS is served over HTTPS.
+- The browser and libsodium are not compromised; CSP is enforced.
+- The word list is public; knowing it gives no advantage without the words of a specific message.
+- The words are passed over a separate channel and do not end up in the same channel as a service link (the service has no links).
+- The official instance operator follows the described architecture; a self-host operator is trusted by the user.
 
-## 3. Что видит сервер
+## 3. What the server sees
 
-| Данные | Видит | Комментарий |
+| Data | Sees it | Comment |
 | --- | --- | --- |
-| Открытый текст | **Нет** | Только шифртекст |
-| Слова | **Нет** | Слова не отправляются |
-| Ключи | **Нет** | Выводятся в браузере |
-| Токен отзыва | **Нет** | Хранится только SHA-256 |
-| Адрес | Да | 32 случайных байта, выведенных из слов |
-| Блоб | Да | Всегда 4137 байт |
-| Срок и время операций | Да | `created_at`, `expires_at`, `read_at`, `deleted_at` |
-| IP | В памяти | Для лимитов; не пишется в логи |
-| Access-логи | Нет | `access_log off`; ошибки — crit в journald |
+| Plaintext | **No** | Only ciphertext |
+| Words | **No** | Words are never sent |
+| Keys | **No** | Derived in the browser |
+| Revoke token | **No** | Only its SHA-256 is stored |
+| Address | Yes | 32 random bytes derived from the words |
+| Blob | Yes | Always 4137 bytes |
+| Lifetime and operation times | Yes | `created_at`, `expires_at`, `read_at`, `deleted_at` |
+| IP | In RAM | For rate limits; never written to logs |
+| Access logs | No | `access_log off`; errors — crit in journald |
 
-Сервер видит корреляцию «адрес — время создания — время чтения», но не знает, кто отправитель и получатель, и не может связать адрес с текстом без слов.
+The server sees the correlation "address — creation time — read time", but does not know who the sender or recipient is and cannot tie the address to the text without the words.
 
-## 4. Угрозы и меры
+## 4. Threats and mitigations
 
-| ID | Угроза | Меры | Остаточный риск |
+| ID | Threat | Mitigations | Residual risk |
 | --- | --- | --- | --- |
-| T1 | Перехват слов | Слова передаются вне сервера; TTL; одноразовое чтение; отзыв | Главный риск: канал передачи слов вне контроля сервиса |
-| T2 | Подбор слов | 7776^5 ≈ 64,6 бита; Argon2id 64 МиБ/3; лимит open 30/мин на IP | Распределённый подбор, смена IP, NAT-соседи |
-| T3 | Перебор адресов | 2^256 пространство; детерминированная фальшивка того же размера | Время ответа может отличаться (см. R3) |
-| T4 | Компрометация сервера | Шифртекст без ключей; токен только хешем; логи выключены | Метаданные и блобы доступны оператору/атакующему |
-| T5 | XSS и внедрение | Строгий CSP без inline; нет CDN; `textContent`; COOP/CORP/XFO | Ошибка в коде или браузере может обойти защиту |
-| T6 | Supply chain | Lockfile, точные версии, `npm audit`, Dependabot, vendored libsodium | Вредоносное обновление до ревью |
-| T7 | DoS и переполнение | Лимит тела 8 КБ, token bucket, `MAX_SECRETS` + 503 | Сетевой DoS и распределённые атаки — уровень провайдера |
-| T8 | Кража токена отзыва | Токен не в URL; только `localStorage`; XSS-защита; статус и удаление по токену | XSS/расширение на устройстве отправителя |
-| T9 | Повторное открытие | `SELECT … FOR UPDATE`, `read_at`, обнуление блоба; фальшивка после чтения | Гонки исключены транзакцией; проверить на VPS |
-| T10 | Корреляция метаданных | Нет логов, постоянный размер, адрес не связан с текстом | Наблюдатель live-трафика и оператор видят время и объём |
-| T11 | Буфер обмена и скриншоты | Предупреждение в интерфейсе; копирование по кнопке | История буфера ОС, скриншоты, камера — вне модели |
-| T12 | Подмена кода self-host | Открытый код, AGPL, проверяемые сборки, официальный домен отдельно | Пользователь доверяет конкретному инстансу |
-| T13 | Отличить настоящий блоб от фальшивого | Одинаковый размер и первый байт; детерминированность по адресу | Разное время выполнения транзакции (R3) |
-| T14 | Гонка «прочитано/истекло/удалено» | Проверка `expires_at` в каждой операции; идемпотентные ответы | Часовые расхождения клиента/сервера (учтены `serverTime`) |
-| T15 | Утечка через ошибки | Generic-ответы `{error:…}` без деталей, включая ошибки роутера 400/414/500; логи без тел и IP | Различия кодов 409/429/503 по дизайну |
-| T16 | Слабый список слов | Утверждённый список 7776; Левенштейн ≥ 2; блоклист; тесты | Пользователь может выбрать предсказуемые слова вручную? Нет: слова генерируются |
-| T17 | Кэш service worker | Кэшируется только оболочка; `/api/` не кэшируется; версия кэша; `/sw.js` — `no-cache`, оболочка грузится с `cache: 'reload'` | Устаревшая вкладка до обновления |
-| T18 | Подмена адресов донатов | Один конфиг, тест сверяет README и QR | Вредоносное изменение репозитория до релиза |
+| T1 | Intercepting the words | Words are passed outside the server; TTL; one-time read; revocation | The main risk: the word-passing channel is outside the service's control |
+| T2 | Guessing the words | 7776^5 ≈ 64.6 bits; Argon2id 64 MiB/3; open limit 30/min per IP | Distributed guessing, IP changes, NAT neighbours |
+| T3 | Address enumeration | 2^256 space; deterministic fake of the same size | Response time may differ (see R3) |
+| T4 | Server compromise | Ciphertext without keys; token stored as a hash; logs off | Metadata and blobs are available to the operator/attacker |
+| T5 | XSS and injection | Strict CSP without inline; no CDN; `textContent`; COOP/CORP/XFO | A bug in code or the browser may bypass protection |
+| T6 | Supply chain | Lockfile, exact versions, `npm audit`, Dependabot, vendored libsodium | A malicious update before review |
+| T7 | DoS and exhaustion | 8 KB body limit, token bucket, `MAX_SECRETS` + 503 | Network DoS and distributed attacks — provider level |
+| T8 | Revoke-token theft | Token never in URLs; `localStorage` only; XSS protection; status and delete by token | XSS/extension on the sender's device |
+| T9 | Re-opening | `SELECT … FOR UPDATE`, `read_at`, blob wipe; fake after read | Races excluded by the transaction; to be checked on the VPS |
+| T10 | Metadata correlation | No logs, constant size, address not tied to text | A live-traffic observer and the operator see timing and volume |
+| T11 | Clipboard and screenshots | UI warning; copy by button | OS clipboard history, screenshots, camera — outside the model |
+| T12 | Self-host code substitution | Open code, AGPL, reproducible builds, official domain separate | The user trusts the specific instance |
+| T13 | Telling a real blob from a fake | Same size and first byte; determinism by address | Different transaction execution time (R3) |
+| T14 | Read/expired/deleted race | `expires_at` check in every operation; idempotent responses | Client/server clock skew (handled via `serverTime`) |
+| T15 | Leaking through errors | Generic `{error:…}` responses without details, including router 400/414/500 errors; logs without bodies and IPs | 409/429/503 code differences by design |
+| T16 | Weak word list | Approved 7776-word list; Levenshtein ≥ 2; blocklist; tests | Users could pick predictable words manually? No: words are generated |
+| T17 | Service worker cache | Only the shell is cached; `/api/` is not; cache version; `/sw.js` is `no-cache`, the shell is fetched with `cache: 'reload'` | A stale tab until reload |
+| T18 | Donation address substitution | Single config, a test checks README and QR | Malicious repository change before release |
 
-## 5. Остаточные риски
+## 5. Residual risks
 
-| ID | Риск | Почему остаётся | Что можно сделать |
+| ID | Risk | Why it remains | What can be done |
 | --- | --- | --- | --- |
-| R1 | Перехват пяти слов | Канал передачи слов не контролируется сервисом | Передавать лично или по защищённому каналу; короткий TTL; отзыв |
-| R2 | Метаданные и время | Сервер обязан знать адрес и срок, чтобы выдать блоб | Нет логов; постоянный размер; не указывать личные данные в тексте |
-| R3 | Разное время ответа real/fake | Настоящий блоб идёт через транзакцию с блокировкой, фальшивка — без неё | Замеры на VPS; при необходимости выравнивать задержку (будущее) |
-| R4 | Токен в `localStorage` | Нужен для статуса и удаления без аккаунта | CSP и отсутствие XSS; не открывать сайт с чужими расширениями |
-| R5 | Лимит по IP | NAT и общие IP делят бюджет; смена IP обходит лимит | Лимиты per-IP — компромисс v1; WAF/провайдер — позже |
-| R6 | Оператор self-host | Может менять код и наблюдать трафик | Доверие к конкретному инстансу; официальный домен отдельно |
-| R7 | Устройство пользователя | Кейлоггеры, расширения, вредоносное ПО | Вне модели; гигиена устройства |
-| R8 | TTL до 7 дней | Дольше живёт блоб — дольше окно атаки | Выбирать 1 час/24 часа, когда возможно |
-| R9 | Нет proof-of-knowledge при open | Адрес выводится из слов; кто знает адрес, может «сжечь» сообщение | Адрес не публикуется; TLS; в v2 можно добавить proof |
-| R10 | Баги браузера и libsodium | Сторонний код, WASM | Pinned-версии, vendor, тесты, обновления через Dependabot |
-| R11 | Юридическое принуждение | Оператор может выдать метаданные | Минимизация данных; предупреждение о бэкапах провайдера; юридика перед публичным запуском |
-| R12 | Ёмкость и память | 2 ГБ Android и 2 ГБ VPS — нижняя граница | Экран «Не хватает памяти»; 50 000 записей; VPS от 2 ГБ |
-| R13 | Rate limiter: >50k уникальных IP | Память ограничена 50k bucket'ов, старые вытесняются | WAF/провайдер; лимиты по подсетям — позже |
-| R14 | Очередь пула БД не ограничена | `queueLimit: 0` у mysql2 | Наблюдать на VPS; при необходимости ограничить очередь и отдавать 503 |
-| R15 | Снапшоты и автобэкапы провайдера | Установка их не отключает; копии диска могут хранить шифртекст и метаданные дольше срока жизни и после чтения/удаления | Предупреждение в `docs/SELF_HOST.md` и `PRIVACY.md`; отключить в панели провайдера или выбрать провайдера без них; открытый текст без пяти слов не раскрывается |
+| R1 | Intercepting the five words | The word-passing channel is not controlled by the service | Pass them in person or over a secure channel; short TTL; revocation |
+| R2 | Metadata and timing | The server must know the address and the lifetime to serve the blob | No logs; constant size; keep personal data out of the text |
+| R3 | Different response time real/fake | The real blob goes through a locking transaction, the fake does not | Measure on the VPS; equalise the delay if needed (future) |
+| R4 | Token in `localStorage` | Needed for status and delete without an account | CSP and no XSS; do not open the site with third-party extensions |
+| R5 | Per-IP limit | NAT and shared IPs share a budget; changing IP bypasses the limit | Per-IP limits are a v1 compromise; WAF/provider — later |
+| R6 | Self-host operator | Can change the code and observe traffic | Trust in the specific instance; the official domain is separate |
+| R7 | The user's device | Keyloggers, extensions, malware | Outside the model; device hygiene |
+| R8 | TTL up to 7 days | The blob lives longer — the attack window is longer | Choose 1 hour/24 hours when possible |
+| R9 | No proof-of-knowledge on open | The address is derived from the words; anyone who knows the address can "burn" the message | The address is not published; TLS; v2 may add a proof |
+| R10 | Browser and libsodium bugs | Third-party code, WASM | Pinned versions, vendor, tests, updates via Dependabot |
+| R11 | Legal compulsion | The operator may hand over metadata | Data minimisation; provider-backup warning; legal review before public launch |
+| R12 | Capacity and memory | 2 GB Android and 2 GB VPS are the lower bound | The "Not enough memory" screen; 50 000 records; VPS from 2 GB |
+| R13 | Rate limiter: >50k unique IPs | Memory is capped at 50k buckets; old ones are evicted | WAF/provider; per-subnet limits — later |
+| R14 | DB pool queue is unbounded | `queueLimit: 0` in mysql2 | Observe on the VPS; cap the queue and return 503 if needed |
+| R15 | Provider snapshots and backups | The installation does not disable them; disk copies may keep ciphertext and metadata longer than the lifetime and after read/delete | Warning in `docs/SELF_HOST.md` and `PRIVACY.md`; disable in the provider panel or choose a provider without them; plaintext stays unreadable without the five words |
 
-## 6. Вне области модели
+## 6. Out of scope
 
-- Заражённое устройство, кейлоггеры, вредоносные расширения и root-доступ.
-- История буфера обмена ОС, скриншоты, съёмка экрана, социальная инженерия.
-- Сетевые атаки на уровне провайдера, BGP, DNS-подмена при валидном TLS.
-- Принуждение оператора к выдаче данных (учитывается юридической проверкой).
-- Подмена кода на self-host инстансе: пользователь доверяет тому, кто его поставил.
-- Гарантии доступности при распределённом DoS.
+- A compromised device, keyloggers, malicious extensions and root access.
+- OS clipboard history, screenshots, screen capture, social engineering.
+- Network attacks at the provider level, BGP, DNS spoofing with a valid TLS certificate.
+- Compelling the operator to hand over data (covered by the legal review).
+- Code substitution on a self-host instance: the user trusts whoever installed it.
+- Availability guarantees under distributed DoS.
 
-## 7. Как проверяем
+## 7. How we verify
 
-- 54 node-теста и 27 E2E в CI: API, одноразовое чтение, фальшивый блоб, лимиты, заголовки, CSP, generic-ошибки, канонический base64, отсутствие внешних запросов, EN-интерфейс без кириллицы (`tests/`). `npm audit` — 0 уязвимостей.
-- `docs/SELF_HOST.md` — эксплуатационные проверки на VPS; `PRIVACY.md` — какие данные хранятся и сколько.
-- Перед публичным запуском: проверка логов на VPS, grep по IP тестового клиента, предупреждение о снапшотах в документации, независимый security review — по возможности.
-- Модель угроз пересматривается при изменении API, криптографии, хранения или добавлении языка.
+- 54 node tests and 27 E2E in CI: API, one-time reading, fake blob, rate limits, headers, CSP, generic errors, canonical base64, no external requests, EN interface without Cyrillic (`tests/`). `npm audit` — 0 vulnerabilities.
+- `docs/SELF_HOST.md` — operational checks on the VPS; `PRIVACY.md` — what data is stored and for how long.
+- Before a public launch: log checks on the VPS, grep for the test client's IP, snapshot warning in the documentation, an independent security review if possible.
+- The threat model is revisited when the API, cryptography or storage changes or a language is added.
 
-## 8. Сообщить об уязвимости
+## 8. Reporting a vulnerability
 
-Только через приватный канал: вкладка **Security** → **Report a vulnerability** в репозитории. Детали и сроки — `SECURITY.md`. Публичный issue с описанием уязвимости не создавать.
-
+Only through the private channel: the **Security** tab → **Report a vulnerability** in the repository. Details and timelines — `SECURITY.md`. Do not create a public issue describing a vulnerability.

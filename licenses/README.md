@@ -1,12 +1,14 @@
-# Лицензии сторонних компонентов
+# Third-party component licences
 
-Здесь собраны полные тексты лицензий основных сторонних компонентов для релизных артефактов. Сводная таблица — в [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+English · [Русский](README.ru.md)
 
-| Файл | Компонент | Лицензия |
+Full licence texts for the main third-party components for release artifacts are collected here. The summary table is in [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+
+| File | Component | Licence |
 | --- | --- | --- |
-| `fastify-MIT.txt` | Fastify 5.12.8 | MIT |
-| `mysql2-MIT.txt` | mysql2 3.26.1 | MIT |
+| `fastify-MIT.txt` | Fastify 5.12.9 | MIT |
+| `mysql2-MIT.txt` | mysql2 3.26.7 | MIT |
 | `libsodium-ISC.txt` | libsodium-wrappers-sumo 0.8.4 | ISC |
-| `qrcode-MIT.txt` | qrcode 1.5.4 (только сборка QR) | MIT |
+| `qrcode-MIT.txt` | qrcode 1.5.4 (QR build only) | MIT |
 
-Тексты шрифтов и списков слов лежат рядом с ними: `web/fonts/OFL-Onest.txt`, `web/fonts/OFL-Unbounded.txt`, `words/LICENSE`, `words/en/`, `words/source/`, `web/vendor/`. Транзитивные npm-зависимости поставляются со своими лицензиями в пакетах; версии зафиксированы в `package-lock.json`.
+Font and word-list texts live next to them: `web/fonts/OFL-Onest.txt`, `web/fonts/OFL-Unbounded.txt`, `words/LICENSE`, `words/en/`, `words/source/`, `web/vendor/`. Transitive npm dependencies ship with their own licences in their packages; versions are pinned in `package-lock.json`.

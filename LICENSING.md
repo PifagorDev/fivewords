@@ -1,33 +1,35 @@
-# Лицензирование
+# Licensing
+
+English · [Русский](LICENSING.ru.md)
 
 Copyright (C) 2026 PifagorDev.
 
-Основной код проекта распространяется по лицензии **GNU Affero General Public License v3.0 only** (`AGPL-3.0-only`). Официальный текст — в файле [`LICENSE`](LICENSE). Это OSI-лицензия открытого исходного кода.
+The project's core code is distributed under the **GNU Affero General Public License v3.0 only** (`AGPL-3.0-only`). The official text is in [`LICENSE`](LICENSE). This is an OSI open-source licence.
 
-## Что разрешено
+## What is allowed
 
-- использовать, изучать и запускать проект;
-- изменять код и делать форки;
-- размещать собственный экземпляр на своём сервере;
-- распространять копии и изменённые версии;
-- использовать проект в коммерческих целях, включая платный хостинг и поддержку.
+- use, study and run the project;
+- modify the code and fork it;
+- host your own instance on your own server;
+- distribute copies and modified versions;
+- use the project commercially, including paid hosting and support.
 
-## Что требуется
+## What is required
 
-- сохранять уведомления об авторских правах и лицензии;
-- распространять изменённые версии под AGPL-3.0-only;
-- если изменённая версия предоставляется пользователям по сети, предоставлять им соответствующий исходный код (раздел 13 AGPL);
-- не удалять `LICENSE` и уведомления третьих сторон;
-- понимать, что проект предоставляется **без гарантий**, как описано в лицензии.
+- keep the copyright and licence notices;
+- distribute modified versions under AGPL-3.0-only;
+- if a modified version is served to users over a network, provide them with the corresponding source code (AGPL section 13);
+- do not remove `LICENSE` or third-party notices;
+- understand that the project comes with **no warranty**, as described in the licence.
 
-AGPL не требует открывать код вашего собственного экземпляра, если вы не предоставляете изменённую версию другим пользователям по сети. Для личного self-host дополнительных обязательств не возникает.
+AGPL does not require you to publish the code of your own unmodified instance if you do not serve a modified version to other users over a network. Personal self-hosting adds no extra obligations.
 
-## Что не входит в лицензию кода
+## What the code licence does not cover
 
-Название «Пять слов» / «Five Words» (ранее «Тайный сундук» / «Secret Chest»), логотип, иконка и официальный домен не передаются вместе с кодом. Правила использования бренда — в [`TRADEMARK.md`](TRADEMARK.md).
+The name "Five Words" / «Пять слов» (formerly "Secret Chest" / «Тайный сундук»), the logo, the icon and the official domain are not part of the code licence. Brand usage rules are in [`TRADEMARK.md`](TRADEMARK.md).
 
-Сторонние компоненты, шрифты и списки слов распространяются по своим лицензиям; см. [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Third-party components, fonts and word lists remain under their own licences; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-Донаты и добровольная поддержка не покупают лицензию, гарантию, SLA или право называть форк официальным сервисом.
+Donations and voluntary support buy neither a licence, a warranty, an SLA nor the right to call a fork the official service.
 
-Этот документ — краткое пояснение, а не юридическая консультация. Перед публичным релизом и коммерческим запуском рекомендуется проверка у юриста.
+This document is a short explanation, not legal advice. A lawyer's review is recommended before a public release and commercial launch.

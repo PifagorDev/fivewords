@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Caddy для режима «под ключ» (compose.caddy.yaml).
+# Домен берётся из DOMAIN в .env; сертификат Let's Encrypt выпускается и
+# продлевается автоматически, редирект HTTP → HTTPS Caddy делает сам.
+# Access-логи Caddy по умолчанию не пишет; X-Forwarded-For клиента не доверяет.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

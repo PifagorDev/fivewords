@@ -21,8 +21,8 @@ test('конфигурация читает значения и подставл
   assert.equal(config.trustProxy, false);
   assert.equal(config.maxSecrets, 50000);
   assert.equal(config.db.port, 3306);
-  assert.equal(config.db.database, 'sunduk');
-  assert.equal(config.db.user, 'sunduk_app');
+  assert.equal(config.db.database, 'fivewords');
+  assert.equal(config.db.user, 'fivewords_app');
   assert.equal(config.db.password, 'test-password');
   assert.equal(config.serverSecret.length, 32);
 });

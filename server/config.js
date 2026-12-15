@@ -93,8 +93,8 @@ export function loadConfig(env = process.env) {
     db: {
       host: env.DB_HOST ?? '127.0.0.1',
       port: readInteger(env, 'DB_PORT', 3306, 1, 65535),
-      database: env.DB_NAME ?? 'sunduk',
-      user: env.DB_USER ?? 'sunduk_app',
+      database: env.DB_NAME ?? 'fivewords',
+      user: env.DB_USER ?? 'fivewords_app',
       password: dbPassword,
       connectionLimit: readInteger(env, 'DB_POOL_SIZE', 10, 1, 100),
     },

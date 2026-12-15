@@ -113,7 +113,7 @@ test('последнее отправленное восстанавливает
   await expect(page.locator('#v-sealed')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#sealed-note')).toBeHidden();
   await expect(page.locator('#cpw')).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('sunduk-active-v1'))).not.toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('fivewords-active-v1'))).not.toBeNull();
 
   await page.reload();
   await expect(page.locator('#last')).toBeVisible({ timeout: 20_000 });
@@ -125,7 +125,7 @@ test('последнее отправленное восстанавливает
 
   await page.click('#del');
   await expect(page.locator('#pill')).toHaveAttribute('data-s', 'gone');
-  expect(await page.evaluate(() => localStorage.getItem('sunduk-active-v1'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('fivewords-active-v1'))).toBeNull();
   await expect(page.locator('#last')).toBeHidden();
 });
 

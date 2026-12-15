@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# install.sh — установщик «Пять слов» / Five Words v1.1.
+# install.sh — установщик «Пять слов» / Five Words v1.2.
 #
 # Поддерживается: Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13, x86_64/arm64,
 # KVM/VMware/Hyper-V/bare metal, 1 vCPU (2 рекомендуется), 2 ГБ RAM,
@@ -18,7 +18,7 @@
 # Переопределение: INSTALL_LANG=en|ru. Цвета отключаются через NO_COLOR=1.
 #
 # Секреты (пароль БД, SERVER_SECRET) генерируются на сервере и пишутся только
-# в /etc/sunduk/sunduk.env (root:root, 0600); в лог и на экран они не попадают.
+# в /etc/fivewords/fivewords.env (root:root, 0600); в лог и на экран они не попадают.
 
 set -Eeuo pipefail
 
@@ -33,7 +33,7 @@ if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
   SELF="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/$(basename -- "${BASH_SOURCE[0]}")"
 fi
 
-readonly INSTALLER_VERSION="1.1.0"
+readonly INSTALLER_VERSION="1.2.0"
 
 # --- Закреплённые версии и контрольные суммы ---------------------------------
 # Node.js скачивается с nodejs.org и проверяется по SHA-256 (linux-x64/arm64).
@@ -43,25 +43,28 @@ readonly NODE_SHA256_ARM64="99064162db575e6a4cf77a6c34ea278b41d535808078766ec6eb
 # Релизный архив приложения: URL и SHA-256. Пока публичного релиза нет,
 # SHA-256 нулевой: установка без --source честно откажется работать
 # (fail-closed), а тесты до публикации используют --source.
-readonly SOURCE_URL="https://github.com/PifagorDev/fivewords/releases/download/v1.1.0/fivewords-1.1.0.tar.gz"
+readonly SOURCE_URL="https://github.com/PifagorDev/fivewords/releases/download/v1.2.0/fivewords-1.2.0.tar.gz"
 readonly SOURCE_SHA256_PLACEHOLDER="0000000000000000000000000000000000000000000000000000000000000000"
 readonly SOURCE_SHA256="${SOURCE_SHA256_PLACEHOLDER}"
 
-readonly APP_USER="sunduk"
-readonly APP_GROUP="sunduk"
-readonly APP_DIR="/opt/sunduk"
-readonly STAGE_DIR="/opt/sunduk.new"
-readonly PREV_DIR="/opt/sunduk.prev"
-readonly STATE_DIR="/etc/sunduk"
-readonly ENV_FILE="${STATE_DIR}/sunduk.env"
+readonly APP_USER="fivewords"
+readonly APP_GROUP="fivewords"
+readonly APP_DIR="/opt/fivewords"
+readonly STAGE_DIR="/opt/fivewords.new"
+readonly PREV_DIR="/opt/fivewords.prev"
+readonly STATE_DIR="/etc/fivewords"
+readonly ENV_FILE="${STATE_DIR}/fivewords.env"
 readonly STATE_FILE="${STATE_DIR}/install.env"
-readonly UNIT_FILE="/etc/systemd/system/sunduk.service"
-readonly NGINX_SITE="/etc/nginx/sites-available/sunduk"
-readonly NGINX_LINK="/etc/nginx/sites-enabled/sunduk"
+readonly UNIT_FILE="/etc/systemd/system/fivewords.service"
+readonly NGINX_SITE="/etc/nginx/sites-available/fivewords"
+readonly NGINX_LINK="/etc/nginx/sites-enabled/fivewords"
 readonly NGINX_DEFAULT_LINK="/etc/nginx/sites-enabled/default"
 readonly NGINX_DEFAULT_SITE="/etc/nginx/sites-available/default"
-readonly INSTALLED_BIN="/usr/local/sbin/sunduk-install"
-readonly LOCK_FILE="/run/lock/sunduk-install.lock"
+readonly INSTALLED_BIN="/usr/local/sbin/fivewords-install"
+readonly LOCK_FILE="/run/lock/fivewords-install.lock"
+# State установки v1.1.0 (старые имена «sunduk»): нужен только для честной
+# подсказки при апгрейде, см. check_legacy_installation.
+readonly LEGACY_STATE_FILE="/etc/sunduk/install.env"
 readonly APP_HOST="127.0.0.1"
 readonly APP_PORT="3000"
 readonly MIN_RAM_MB=1500
@@ -92,7 +95,7 @@ WARN_COUNT=0
 UI_LANG="en"
 READ_EOF=0
 
-# Состояние прошлой установки (из /etc/sunduk/install.env).
+# Состояние прошлой установки (из /etc/fivewords/install.env).
 STATE_PRESENT=0
 ST_INSTALLER_VERSION=""
 ST_INSTALLED_AT=""
@@ -116,7 +119,7 @@ SERVER_IPV4=""
 SERVER_IPV6=""
 IPV6_AVAILABLE=0
 
-# Секреты существуют только как переменные процесса и в /etc/sunduk/sunduk.env.
+# Секреты существуют только как переменные процесса и в /etc/fivewords/fivewords.env.
 DB_NAME=""
 DB_USER=""
 DB_PASSWORD=""
@@ -228,7 +231,7 @@ print_banner() {
 
 usage_en() {
   cat <<'EOF'
-Five Words — installer v1.1 (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13)
+Five Words — installer v1.2 (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13)
 
 Usage:
   sudo bash install.sh                      # interactive wizard (recommended)
@@ -259,15 +262,15 @@ Other options:
 Messages follow the system locale (ru_* → Russian, otherwise English).
 Override with INSTALL_LANG=en|ru; set NO_COLOR=1 to disable colors.
 
-After installation a copy is available as /usr/local/sbin/sunduk-install:
-  sudo sunduk-install --update --source /root/fivewords-1.1.0.tar.gz
-  sudo sunduk-install --uninstall
+After installation a copy is available as /usr/local/sbin/fivewords-install:
+  sudo fivewords-install --update --source /root/fivewords-1.2.0.tar.gz
+  sudo fivewords-install --uninstall
 EOF
 }
 
 usage_ru() {
   cat <<'EOF'
-«Пять слов» / Five Words — установщик v1.1 (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13)
+«Пять слов» / Five Words — установщик v1.2 (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13)
 
 Использование:
   sudo bash install.sh                      # интерактивный мастер (рекомендуется)
@@ -298,9 +301,9 @@ usage_ru() {
 Язык сообщений следует системной локали (ru_* → русский, иначе английский).
 Переопределение: INSTALL_LANG=en|ru; цвета отключаются через NO_COLOR=1.
 
-После установки копия скрипта доступна как /usr/local/sbin/sunduk-install:
-  sudo sunduk-install --update --source /root/fivewords-1.1.0.tar.gz
-  sudo sunduk-install --uninstall
+После установки копия скрипта доступна как /usr/local/sbin/fivewords-install:
+  sudo fivewords-install --update --source /root/fivewords-1.2.0.tar.gz
+  sudo fivewords-install --uninstall
 EOF
 }
 
@@ -488,6 +491,18 @@ validate_arguments() {
   if [ -n "$EMAIL" ] && ! validate_email "$EMAIL"; then
     die_usage "$(L "invalid email: ${EMAIL}" "некорректный email: ${EMAIL}")"
   fi
+}
+
+# --- Совместимость с установкой v1.1.0 (старые имена «sunduk») ---------------
+# В v1.2.0 внутренние имена переименованы в fivewords. Если на сервере осталась
+# установка v1.1.0, молча ставить рядом второй комплект нельзя: заняты порты,
+# systemd-юнит и каталоги. Автоматической миграции путей нет — просим сначала
+# удалить старую установку её же командой (с --keep-db база сохранится).
+check_legacy_installation() {
+  if [ -f "$LEGACY_STATE_FILE" ] && [ ! -f "$STATE_FILE" ]; then
+    die "$(L "legacy v1.1.0 installation found (${LEGACY_STATE_FILE}): uninstall it first with 'sudo sunduk-install --uninstall' (add --keep-db to keep the database), then run this installer again" "найдена установка v1.1.0 (${LEGACY_STATE_FILE}): сначала удалите её командой 'sudo sunduk-install --uninstall' (можно добавить --keep-db, чтобы сохранить базу), затем запустите этот установщик снова")"
+  fi
+  return 0
 }
 
 # --- Состояние установки -----------------------------------------------------
@@ -763,8 +778,8 @@ check_existing_software() {
           name="$(basename "$entry")"
           case "$name" in
             default) ;;
-            sunduk)
-              # Конфигурацию sunduk считаем своей только при наличии состояния установки.
+            fivewords)
+              # Конфигурацию fivewords считаем своей только при наличии состояния установки.
               if [ "$STATE_PRESENT" != 1 ]; then
                 foreign="${foreign} sites-enabled/${name}"
               fi
@@ -991,7 +1006,7 @@ rollback() {
 
   say ""
   say "  ${C_BOLD}${C_YELLOW}$(L "Rolling back changes" "Откат изменений")${C_RESET}"
-  systemctl stop sunduk >/dev/null 2>&1
+  systemctl stop fivewords >/dev/null 2>&1
   if [ "$APP_REPLACED" = 1 ]; then
     if [ -d "$PREV_DIR" ]; then
       rm -rf "$APP_DIR"
@@ -1006,7 +1021,7 @@ rollback() {
   rm -rf "$STAGE_DIR" >/dev/null 2>&1
 
   if [ "$UNIT_INSTALLED" = 1 ]; then
-    systemctl disable sunduk >/dev/null 2>&1
+    systemctl disable fivewords >/dev/null 2>&1
     if [ -n "$UNIT_BACKUP" ] && [ -f "$UNIT_BACKUP" ]; then
       cp -a "$UNIT_BACKUP" "$UNIT_FILE" >/dev/null 2>&1
     else
@@ -1018,11 +1033,11 @@ rollback() {
 
   if [ "$prev_restored" = 1 ]; then
     systemctl daemon-reload >/dev/null 2>&1
-    systemctl start sunduk >/dev/null 2>&1
+    systemctl start fivewords >/dev/null 2>&1
     if wait_local_http; then
       say "  · $(L "previous version is running again" "предыдущая версия снова запущена")"
     else
-      say "  · $(L "could not start the previous version automatically — check journalctl -u sunduk" "не удалось запустить предыдущую версию автоматически — проверьте journalctl -u sunduk")"
+      say "  · $(L "could not start the previous version automatically — check journalctl -u fivewords" "не удалось запустить предыдущую версию автоматически — проверьте journalctl -u fivewords")"
     fi
   fi
 
@@ -1157,7 +1172,7 @@ validate_source_tree() {
   local dir="$1"
   local missing="" f
   for f in package.json package-lock.json server/main.js server/app.js deploy/schema.sql \
-    deploy/sunduk.service web/index.html words/ru.txt words/en.txt locales/ru.json locales/en.json; do
+    deploy/fivewords.service web/index.html words/ru.txt words/en.txt locales/ru.json locales/en.json; do
     [ -f "${dir}/${f}" ] || missing="${missing} ${f}"
   done
   if [ -n "$missing" ]; then
@@ -1232,13 +1247,13 @@ prepare_host() {
     sed -i '/[[:space:]]swap[[:space:]]/d' /etc/fstab
   fi
   install -d -m 0755 /etc/security/limits.d
-  printf '* hard core 0\n' >/etc/security/limits.d/90-sunduk.conf
-  chmod 644 /etc/security/limits.d/90-sunduk.conf
+  printf '* hard core 0\n' >/etc/security/limits.d/90-fivewords.conf
+  chmod 644 /etc/security/limits.d/90-fivewords.conf
 
   # journald в память: логи не выживают перезагрузку и не копятся на диске.
   install -d -m 0755 /etc/systemd/journald.conf.d
-  printf '[Journal]\nStorage=volatile\nSystemMaxUse=64M\n' >/etc/systemd/journald.conf.d/90-sunduk.conf
-  chmod 644 /etc/systemd/journald.conf.d/90-sunduk.conf
+  printf '[Journal]\nStorage=volatile\nSystemMaxUse=64M\n' >/etc/systemd/journald.conf.d/90-fivewords.conf
+  chmod 644 /etc/systemd/journald.conf.d/90-fivewords.conf
   systemctl restart systemd-journald
   rm -rf /var/log/journal
 
@@ -1301,14 +1316,30 @@ install_node() {
 }
 
 install_mariadb() {
-  step "$(L "MariaDB 11.4 LTS" "MariaDB 11.4 LTS")"
+  local mariadb_title="MariaDB 11.4 LTS"
+  local use_distro_mariadb=0
+  if [ "$OS_ID" = debian ] && [ "$OS_VERSION_ID" = 13 ]; then
+    use_distro_mariadb=1
+    mariadb_title="$(L "MariaDB 11.8 LTS (Debian repositories)" "MariaDB 11.8 LTS (репозиторий Debian)")"
+  elif [ "$OS_ID" = ubuntu ] && [ "$OS_VERSION_ID" = 26.04 ]; then
+    use_distro_mariadb=1
+    mariadb_title="$(L "MariaDB 11.8 LTS (Ubuntu repositories)" "MariaDB 11.8 LTS (репозиторий Ubuntu)")"
+  fi
+  step "$mariadb_title"
   if command -v mariadb >/dev/null 2>&1 || dpkg -s mariadb-server >/dev/null 2>&1; then
     local version
     version="$(mariadb --version 2>/dev/null || true)"
     case "$version" in
-      *11.4.*) ok "$(L "MariaDB is already installed: ${version}" "MariaDB уже установлена: ${version}")" ;;
-      *) fatal "$(L "MariaDB ${version:-unknown version} is installed; v1 supports only 11.4 LTS" "уже установлена MariaDB не 11.4 (${version:-версия неизвестна}); v1 поддерживает только 11.4 LTS")" ;;
+      *11.4.* | *11.8.*) ok "$(L "MariaDB is already installed: ${version}" "MariaDB уже установлена: ${version}")" ;;
+      *) fatal "$(L "MariaDB ${version:-unknown version} is installed; v1 supports MariaDB 11.4 or 11.8 LTS" "уже установлена MariaDB ${version:-версия неизвестна}; v1 поддерживает MariaDB 11.4 или 11.8 LTS")" ;;
     esac
+  elif [ "$use_distro_mariadb" = 1 ]; then
+    if [ "$OS_ID" = debian ]; then
+      info "$(L "Installing MariaDB 11.8 LTS from Debian repositories..." "Установка MariaDB 11.8 LTS из репозитория Debian...")"
+    else
+      info "$(L "Installing MariaDB 11.8 LTS from Ubuntu repositories..." "Установка MariaDB 11.8 LTS из репозитория Ubuntu...")"
+    fi
+    apt_get_install mariadb-server
   else
     local setup_script="/tmp/mariadb_repo_setup.$$"
     info "$(L "Adding the official MariaDB 11.4 repository..." "Подключение официального репозитория MariaDB 11.4...")"
@@ -1323,13 +1354,13 @@ install_mariadb() {
   fi
 
   install -d -m 0755 /etc/mysql/mariadb.conf.d
-  cat >/etc/mysql/mariadb.conf.d/90-sunduk.cnf <<'EOF'
+  cat >/etc/mysql/mariadb.conf.d/90-fivewords.cnf <<'EOF'
 [mysqld]
 bind-address = 127.0.0.1
 event_scheduler = ON
 performance_schema = OFF
 EOF
-  chmod 644 /etc/mysql/mariadb.conf.d/90-sunduk.cnf
+  chmod 644 /etc/mysql/mariadb.conf.d/90-fivewords.cnf
   systemctl enable mariadb >/dev/null 2>&1
   systemctl restart mariadb
 
@@ -1348,7 +1379,7 @@ EOF
   if [ "$scheduler" != "ON" ]; then
     fatal "$(L "event_scheduler is not ON (got: ${scheduler:-?})" "event_scheduler не включён (получено: ${scheduler:-?})")"
   fi
-  ok "$(L "MariaDB 11.4: 127.0.0.1, event_scheduler=ON, performance_schema=OFF" "MariaDB 11.4: 127.0.0.1, event_scheduler=ON, performance_schema=OFF")"
+  ok "$(L "MariaDB: 127.0.0.1, event_scheduler=ON, performance_schema=OFF" "MariaDB: 127.0.0.1, event_scheduler=ON, performance_schema=OFF")"
 }
 
 # --- Приложение --------------------------------------------------------------
@@ -1369,8 +1400,8 @@ ensure_app_user() {
 }
 
 generate_secrets() {
-  DB_NAME="sunduk_$(openssl rand -hex 6)"
-  DB_USER="sunduk_$(openssl rand -hex 4)"
+  DB_NAME="fivewords_$(openssl rand -hex 6)"
+  DB_USER="fivewords_$(openssl rand -hex 4)"
   # 32 случайных байта в base64url без паддинга — ровно 43 символа (как требует server/config.js).
   DB_PASSWORD="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
   SERVER_SECRET="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
@@ -1380,10 +1411,10 @@ generate_secrets() {
   if ! printf '%s' "$DB_PASSWORD" | grep -Eq '^[A-Za-z0-9_-]{43}$'; then
     fatal "$(L "failed to generate the database password" "не удалось сгенерировать пароль БД")"
   fi
-  if ! printf '%s' "$DB_NAME" | grep -Eq '^sunduk_[0-9a-f]{12}$'; then
+  if ! printf '%s' "$DB_NAME" | grep -Eq '^fivewords_[0-9a-f]{12}$'; then
     fatal "$(L "failed to generate the database name" "не удалось сгенерировать имя базы")"
   fi
-  if ! printf '%s' "$DB_USER" | grep -Eq '^sunduk_[0-9a-f]{8}$'; then
+  if ! printf '%s' "$DB_USER" | grep -Eq '^fivewords_[0-9a-f]{8}$'; then
     fatal "$(L "failed to generate the database user" "не удалось сгенерировать имя пользователя БД")"
   fi
   ok "$(L "Secrets generated on the server (values are never printed): database ${DB_NAME}, user ${DB_USER}" "Секреты сгенерированы на сервере (значения не выводятся): база ${DB_NAME}, пользователь ${DB_USER}")"
@@ -1405,7 +1436,7 @@ stage_app_files() {
 }
 
 activate_staged_app() {
-  systemctl stop sunduk >/dev/null 2>&1 || true
+  systemctl stop fivewords >/dev/null 2>&1 || true
   rm -rf "$PREV_DIR"
   if [ -d "$APP_DIR" ]; then
     mv "$APP_DIR" "$PREV_DIR"
@@ -1418,8 +1449,8 @@ activate_staged_app() {
 setup_database() {
   step "$(L "Database" "База данных")"
   if [ "$STATE_PRESENT" = 1 ] && [ -f "$ENV_FILE" ]; then
-    if ! printf '%s' "$DB_NAME" | grep -Eq '^sunduk_[0-9a-f]{12}$' ||
-      ! printf '%s' "$DB_USER" | grep -Eq '^sunduk_[0-9a-f]{8}$'; then
+    if ! printf '%s' "$DB_NAME" | grep -Eq '^fivewords_[0-9a-f]{12}$' ||
+      ! printf '%s' "$DB_USER" | grep -Eq '^fivewords_[0-9a-f]{8}$'; then
       fatal "$(L "installation state is corrupted: invalid DB_NAME/DB_USER" "состояние установки повреждено: некорректные DB_NAME/DB_USER")"
     fi
     mariadb -u root "$DB_NAME" <"$APP_DIR/deploy/schema.sql"
@@ -1462,7 +1493,7 @@ write_env_file() {
     fi
   else
     local tmp
-    tmp="$(umask 077 && mktemp "${STATE_DIR}/.sunduk.env.XXXXXX")"
+    tmp="$(umask 077 && mktemp "${STATE_DIR}/.fivewords.env.XXXXXX")"
     {
       printf 'HOST=%s\n' "$APP_HOST"
       printf 'PORT=%s\n' "$APP_PORT"
@@ -1489,16 +1520,16 @@ write_env_file() {
 }
 
 install_systemd_unit() {
-  step "$(L "systemd: sunduk.service" "systemd: sunduk.service")"
+  step "$(L "systemd: fivewords.service" "systemd: fivewords.service")"
   if [ -f "$UNIT_FILE" ] && [ -z "$UNIT_BACKUP" ]; then
-    cp -a "$UNIT_FILE" "${WORK_DIR}/sunduk.service.bak"
-    UNIT_BACKUP="${WORK_DIR}/sunduk.service.bak"
+    cp -a "$UNIT_FILE" "${WORK_DIR}/fivewords.service.bak"
+    UNIT_BACKUP="${WORK_DIR}/fivewords.service.bak"
   fi
-  install -m 0644 -o root -g root "$APP_DIR/deploy/sunduk.service" "$UNIT_FILE"
+  install -m 0644 -o root -g root "$APP_DIR/deploy/fivewords.service" "$UNIT_FILE"
   UNIT_INSTALLED=1
   systemctl daemon-reload
-  systemctl enable sunduk >/dev/null 2>&1
-  ok "$(L "Unit installed: ${UNIT_FILE} (hardening from deploy/sunduk.service)" "Юнит установлен: ${UNIT_FILE} (hardening из deploy/sunduk.service)")"
+  systemctl enable fivewords >/dev/null 2>&1
+  ok "$(L "Unit installed: ${UNIT_FILE} (hardening from deploy/fivewords.service)" "Юнит установлен: ${UNIT_FILE} (hardening из deploy/fivewords.service)")"
 }
 
 wait_local_http() {
@@ -1507,7 +1538,7 @@ wait_local_http() {
     if curl -fsS -o /dev/null --max-time 2 "http://${APP_HOST}:${APP_PORT}/" 2>/dev/null; then
       return 0
     fi
-    if ! systemctl is-active --quiet sunduk 2>/dev/null; then
+    if ! systemctl is-active --quiet fivewords 2>/dev/null; then
       break
     fi
     sleep 1
@@ -1517,15 +1548,15 @@ wait_local_http() {
 
 start_service() {
   step "$(L "Starting the service" "Запуск сервиса")"
-  systemctl restart sunduk
+  systemctl restart fivewords
   if ! wait_local_http; then
     local logs
-    logs="$(journalctl -u sunduk -n 20 --no-pager 2>/dev/null || true)"
+    logs="$(journalctl -u fivewords -n 20 --no-pager 2>/dev/null || true)"
     if [ -n "$logs" ]; then printf '%s\n' "$logs" >&2; fi
-    fatal "$(L "the sunduk service does not respond on http://${APP_HOST}:${APP_PORT}/" "сервис sunduk не отвечает на http://${APP_HOST}:${APP_PORT}/")"
+    fatal "$(L "the fivewords service does not respond on http://${APP_HOST}:${APP_PORT}/" "сервис fivewords не отвечает на http://${APP_HOST}:${APP_PORT}/")"
   fi
-  systemctl enable sunduk >/dev/null 2>&1
-  ok "$(L "sunduk active, listening on ${APP_HOST}:${APP_PORT}" "sunduk active, слушает ${APP_HOST}:${APP_PORT}")"
+  systemctl enable fivewords >/dev/null 2>&1
+  ok "$(L "fivewords active, listening on ${APP_HOST}:${APP_PORT}" "fivewords active, слушает ${APP_HOST}:${APP_PORT}")"
 }
 
 check_local_api() {
@@ -1572,7 +1603,7 @@ ${listen6}
     client_max_body_size 16k;
 
     location /.well-known/acme-challenge/ {
-        root /var/www/sunduk-acme;
+        root /var/www/fivewords-acme;
     }
 
     location / {
@@ -1597,7 +1628,7 @@ EOF
 configure_nginx_http() {
   step "$(L "nginx: HTTP before issuing the certificate" "nginx: HTTP перед выпуском сертификата")"
   install_nginx_packages
-  mkdir -p /var/www/sunduk-acme
+  mkdir -p /var/www/fivewords-acme
   render_nginx_http
   NGINX_CONFIGURED=1
   ln -sfn "$NGINX_SITE" "$NGINX_LINK"
@@ -1616,12 +1647,12 @@ configure_nginx_http() {
 
 configure_certbot_hook() {
   install -d -m 0755 /etc/letsencrypt/renewal-hooks/deploy
-  cat >/etc/letsencrypt/renewal-hooks/deploy/sunduk-reload-nginx.sh <<'EOF'
+  cat >/etc/letsencrypt/renewal-hooks/deploy/fivewords-reload-nginx.sh <<'EOF'
 #!/bin/sh
 # Перезагрузка nginx после продления сертификата (создано установщиком Five Words).
 systemctl reload nginx
 EOF
-  chmod 755 /etc/letsencrypt/renewal-hooks/deploy/sunduk-reload-nginx.sh
+  chmod 755 /etc/letsencrypt/renewal-hooks/deploy/fivewords-reload-nginx.sh
   systemctl enable --now certbot.timer >/dev/null 2>&1 || true
 }
 
@@ -1677,7 +1708,7 @@ ${listen6}
     error_log stderr crit;
 
     location /.well-known/acme-challenge/ {
-        root /var/www/sunduk-acme;
+        root /var/www/fivewords-acme;
     }
 
     location / {
@@ -1705,7 +1736,7 @@ ${listen6_tls}
     client_max_body_size 16k;
 
     location /.well-known/acme-challenge/ {
-        root /var/www/sunduk-acme;
+        root /var/www/fivewords-acme;
     }
 
     location / {
@@ -1738,10 +1769,10 @@ configure_nginx_tls() {
 # --- Проверки после установки и состояние ------------------------------------
 verify_public() {
   step "$(L "Post-install checks" "Проверки после установки")"
-  if systemctl is-active --quiet sunduk; then
-    ok "$(L "systemd: sunduk active" "systemd: sunduk active")"
+  if systemctl is-active --quiet fivewords; then
+    ok "$(L "systemd: fivewords active" "systemd: fivewords active")"
   else
-    fatal "$(L "the sunduk service is not active" "служба sunduk не активна")"
+    fatal "$(L "the fivewords service is not active" "служба fivewords не активна")"
   fi
   if ! wait_local_http; then
     fatal "$(L "the application does not respond locally on http://${APP_HOST}:${APP_PORT}/" "приложение не отвечает локально на http://${APP_HOST}:${APP_PORT}/")"
@@ -1875,7 +1906,7 @@ run_install() {
   fi
   acquire_lock
   ROLLBACK_NEEDED=1
-  WORK_DIR="$(mktemp -d /tmp/sunduk-install.XXXXXX)"
+  WORK_DIR="$(mktemp -d /tmp/fivewords-install.XXXXXX)"
 
   prepare_host
   install_node
@@ -1922,7 +1953,7 @@ run_update() {
   fi
   acquire_lock
   ROLLBACK_NEEDED=1
-  WORK_DIR="$(mktemp -d /tmp/sunduk-install.XXXXXX)"
+  WORK_DIR="$(mktemp -d /tmp/fivewords-install.XXXXXX)"
 
   step "$(L "Updating the application" "Обновление приложения")"
   stage_app_files
@@ -1932,8 +1963,8 @@ run_update() {
     info "$(L "Version: ${ST_APP_VERSION:-?} → ${NEW_APP_VERSION}" "Версия: ${ST_APP_VERSION:-?} → ${NEW_APP_VERSION}")"
   fi
   if [ -f "$UNIT_FILE" ]; then
-    cp -a "$UNIT_FILE" "${WORK_DIR}/sunduk.service.bak"
-    UNIT_BACKUP="${WORK_DIR}/sunduk.service.bak"
+    cp -a "$UNIT_FILE" "${WORK_DIR}/fivewords.service.bak"
+    UNIT_BACKUP="${WORK_DIR}/fivewords.service.bak"
   fi
   activate_staged_app
   step "$(L "Database schema (idempotent)" "Схема БД (идемпотентно)")"
@@ -1980,10 +2011,10 @@ run_uninstall() {
   acquire_lock
 
   step "$(L "Removing the installation" "Удаление установки")"
-  systemctl disable --now sunduk >/dev/null 2>&1 || true
+  systemctl disable --now fivewords >/dev/null 2>&1 || true
   rm -f "$UNIT_FILE"
   systemctl daemon-reload
-  ok "$(L "Service sunduk stopped and removed" "служба sunduk остановлена и удалена")"
+  ok "$(L "Service fivewords stopped and removed" "служба fivewords остановлена и удалена")"
 
   rm -f "$NGINX_LINK" "$NGINX_SITE"
   if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
@@ -2030,12 +2061,12 @@ SQL
   if getent group "$APP_GROUP" >/dev/null 2>&1; then
     groupdel "$APP_GROUP" >/dev/null 2>&1 || true
   fi
-  rm -f /etc/mysql/mariadb.conf.d/90-sunduk.cnf
+  rm -f /etc/mysql/mariadb.conf.d/90-fivewords.cnf
 
   say ""
   ok "$(L "Application removed (domain ${DOMAIN})" "Приложение удалено (домен ${DOMAIN})")"
   say "  $(L "Packages nginx, MariaDB, certbot, ufw and Node.js in /opt/node were kept; ufw rules were not changed." "Пакеты nginx, MariaDB, certbot, ufw и Node.js в /opt/node оставлены; правила ufw не менялись.")"
-  say "  $(L "MariaDB config 90-sunduk.cnf was removed." "Конфигурация MariaDB 90-sunduk.cnf удалена.")"
+  say "  $(L "MariaDB config 90-fivewords.cnf was removed." "Конфигурация MariaDB 90-fivewords.cnf удалена.")"
 }
 
 # --- План для --dry-run ------------------------------------------------------
@@ -2053,7 +2084,13 @@ print_plan() {
         say "  · $(L "Mode: fresh installation, domain ${DOMAIN}" "Режим: чистая установка, домен ${DOMAIN}")"
       fi
       say "  · $(L "Server: ${OS_PRETTY}, ${ARCH}, IPv4 ${SERVER_IPV4:-?}" "Сервер: ${OS_PRETTY}, ${ARCH}, IPv4 ${SERVER_IPV4:-?}")"
-      say "  · $(L "Packages: apt update/upgrade; ca-certificates, curl, xz-utils, openssl, gnupg, ufw, libatomic1, nginx, certbot, python3-certbot-nginx, MariaDB 11.4 LTS" "Пакеты: apt update/upgrade; ca-certificates, curl, xz-utils, openssl, gnupg, ufw, libatomic1, nginx, certbot, python3-certbot-nginx, MariaDB 11.4 LTS")"
+      if [ "$OS_ID" = debian ] && [ "$OS_VERSION_ID" = 13 ]; then
+        say "  · $(L "Packages: apt update/upgrade; ca-certificates, curl, xz-utils, openssl, gnupg, ufw, libatomic1, nginx, certbot, python3-certbot-nginx, MariaDB 11.8 LTS (Debian repositories)" "Пакеты: apt update/upgrade; ca-certificates, curl, xz-utils, openssl, gnupg, ufw, libatomic1, nginx, certbot, python3-certbot-nginx, MariaDB 11.8 LTS (репозиторий Debian)")"
+      elif [ "$OS_ID" = ubuntu ] && [ "$OS_VERSION_ID" = 26.04 ]; then
+        say "  · $(L "Packages: apt update/upgrade; ca-certificates, curl, xz-utils, openssl, gnupg, ufw, libatomic1, nginx, certbot, python3-certbot-nginx, MariaDB 11.8 LTS (Ubuntu repositories)" "Пакеты: apt update/upgrade; ca-certificates, curl, xz-utils, openssl, gnupg, ufw, libatomic1, nginx, certbot, python3-certbot-nginx, MariaDB 11.8 LTS (репозиторий Ubuntu)")"
+      else
+        say "  · $(L "Packages: apt update/upgrade; ca-certificates, curl, xz-utils, openssl, gnupg, ufw, libatomic1, nginx, certbot, python3-certbot-nginx, MariaDB 11.4 LTS" "Пакеты: apt update/upgrade; ca-certificates, curl, xz-utils, openssl, gnupg, ufw, libatomic1, nginx, certbot, python3-certbot-nginx, MariaDB 11.4 LTS")"
+      fi
       say "  · $(L "Node.js: v${NODE_VERSION} (${NODE_ARCH}) with SHA-256 verification" "Node.js: v${NODE_VERSION} (${NODE_ARCH}) с проверкой SHA-256")"
       if [ -n "$SOURCE" ]; then
         say "  · $(L "Code: ${SOURCE} → ${APP_DIR} (npm ci --omit=dev)" "Код: ${SOURCE} → ${APP_DIR} (npm ci --omit=dev)")"
@@ -2064,10 +2101,10 @@ print_plan() {
       if [ "$STATE_PRESENT" = 1 ]; then
         say "  · $(L "Secrets and DB: existing (${ST_DB_NAME:-?}) kept; schema is idempotent (IF NOT EXISTS)" "Секреты и БД: существующие (${ST_DB_NAME:-?}) сохраняются; схема идемпотентна (IF NOT EXISTS)")"
       else
-        say "  · $(L "Secrets: random sunduk_<12 hex>, sunduk_<8 hex>, DB password and SERVER_SECRET — only in ${ENV_FILE} (root:root 0600), never printed" "Секреты: случайные sunduk_<12 hex>, sunduk_<8 hex>, пароль БД и SERVER_SECRET — только в ${ENV_FILE} (root:root 0600), не выводятся")"
+        say "  · $(L "Secrets: random fivewords_<12 hex>, fivewords_<8 hex>, DB password and SERVER_SECRET — only in ${ENV_FILE} (root:root 0600), never printed" "Секреты: случайные fivewords_<12 hex>, fivewords_<8 hex>, пароль БД и SERVER_SECRET — только в ${ENV_FILE} (root:root 0600), не выводятся")"
         say "  · $(L "Database: new database and user; privileges only SELECT/INSERT/UPDATE/DELETE on <db>.secrets; event_scheduler=ON" "БД: новая база и пользователь; права только SELECT/INSERT/UPDATE/DELETE на <db>.secrets; event_scheduler=ON")"
       fi
-      say "  · $(L "systemd: sunduk.service (hardening); app listens on 127.0.0.1:${APP_PORT}" "systemd: sunduk.service (hardening); приложение слушает 127.0.0.1:${APP_PORT}")"
+      say "  · $(L "systemd: fivewords.service (hardening); app listens on 127.0.0.1:${APP_PORT}" "systemd: fivewords.service (hardening); приложение слушает 127.0.0.1:${APP_PORT}")"
       say "  · $(L "nginx: ${DOMAIN}, HTTP → HTTPS, Let's Encrypt certificate (email: ${EMAIL:-none})${cert_note}" "nginx: ${DOMAIN}, HTTP → HTTPS, сертификат Let's Encrypt (email: ${EMAIL:-нет})${cert_note}")"
       say "  · $(L "Checks: home page, API, HTTPS/HSTS/CSP, locales and word lists, DB grants, nginx logs, certbot renew --dry-run" "Проверки: главная, API, HTTPS/HSTS/CSP, локали и слова, права БД, логи nginx, certbot renew --dry-run")"
       say "  · $(L "State: ${STATE_FILE}; installer copy: ${INSTALLED_BIN}" "Состояние: ${STATE_FILE}; копия установщика: ${INSTALLED_BIN}")"
@@ -2084,7 +2121,7 @@ print_plan() {
       ;;
     uninstall)
       say "  · $(L "Mode: remove the application (domain ${DOMAIN}, database ${DB_NAME})" "Режим: удаление приложения (домен ${DOMAIN}, база ${DB_NAME})")"
-      say "  · $(L "Will be removed: sunduk service and unit, nginx site, certificate ${DOMAIN}, ${ENV_FILE} (shred), ${APP_DIR}, ${INSTALLED_BIN}, user ${APP_USER}" "Будут удалены: служба и юнит sunduk, сайт nginx, сертификат ${DOMAIN}, ${ENV_FILE} (shred), ${APP_DIR}, ${INSTALLED_BIN}, пользователь ${APP_USER}")"
+      say "  · $(L "Will be removed: fivewords service and unit, nginx site, certificate ${DOMAIN}, ${ENV_FILE} (shred), ${APP_DIR}, ${INSTALLED_BIN}, user ${APP_USER}" "Будут удалены: служба и юнит fivewords, сайт nginx, сертификат ${DOMAIN}, ${ENV_FILE} (shred), ${APP_DIR}, ${INSTALLED_BIN}, пользователь ${APP_USER}")"
       if [ "$drop_choice" = 1 ]; then
         say "  · $(L "Database ${DB_NAME} and user ${DB_USER}: will be dropped (--drop-db)" "База ${DB_NAME} и пользователь ${DB_USER}: будут удалены (--drop-db)")"
       else
@@ -2110,6 +2147,7 @@ main() {
   ensure_root
   print_banner
   load_state
+  check_legacy_installation
   apply_state_defaults
   prompt_install_values
   validate_final_arguments

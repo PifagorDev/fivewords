@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Five Words за существующим Caddy (режим proxy: приложение на 127.0.0.1:<APP_PORT>).
+# Замените fivewords.example.com на свой домен и порт 3000, если up.sh выбрал другой.
+# Сертификат и редирект HTTP → HTTPS Caddy сделает сам.
+
+fivewords.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}

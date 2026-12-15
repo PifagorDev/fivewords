@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-only
 -- Схема БД v1. Выполнять от администратора MariaDB:
--- у пользователя sunduk_app нет прав DDL.
+-- у пользователя fivewords_app нет прав DDL.
 -- blob — зарезервированное слово MariaDB 11.4, поэтому колонка в обратных кавычках.
 
 CREATE TABLE IF NOT EXISTS secrets (

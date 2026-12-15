@@ -1,11 +1,10 @@
 # web/fonts
 
-Локальные шрифты, без Google Fonts и внешних запросов.
+English · [Русский](README.ru.md)
 
-- **Unbounded** — вариативный, лицензия OFL (`OFL-Unbounded.txt`);
-- **Onest** — вариативный, лицензия OFL (`OFL-Onest.txt`).
+Local fonts, no Google Fonts, no external requests.
 
-Источник: Google Fonts, CSS API с `display=swap`; файлы woff2 скачаны
-и подключены через `web/css/fonts.css`. Латинские подмножества Unbounded
-в v1 не подключены: заголовки русские, а бюджет первой загрузки важнее.
-Для английской версии v2 добавятся отдельные подмножества.
+- **Unbounded** — variable, OFL licence (`OFL-Unbounded.txt`);
+- **Onest** — variable, OFL licence (`OFL-Onest.txt`).
+
+Source: Google Fonts, CSS API with `display=swap`; the woff2 files are downloaded and connected via `web/css/fonts.css`. Latin subsets of Unbounded are not connected in v1: the first-load budget mattered more. They can be added later as a separate decision.

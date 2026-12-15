@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Базовый compose Five Words: приложение + MariaDB в собственной сети проекта.
+# Порт(ы) на хост НЕ публикуются: режим выбирается оверлеем:
+#   compose.caddy.yaml — «под ключ»: Caddy слушает 80/443 и сам берёт сертификат;
+#   compose.proxy.yaml — рядом с чужим прокси: приложение на 127.0.0.1:<APP_PORT>.
+# Обычно запускается через deploy/docker/up.sh, а не вручную.
+
+name: fivewords
+
+services:
+  app:
+    build: .
+    image: fivewords:local
+    restart: unless-stopped
+    environment:
+      # Внутри контейнера приложение слушает все интерфейсы контейнера,
+      # наружу порт не публикуется (см. оверлеи).
+      HOST: 0.0.0.0
+      PORT: '3000'
+      APP_LANG: ${APP_LANG:-en}
+      TRUST_PROXY: 'true'
+      MAX_SECRETS: ${MAX_SECRETS:-50000}
+      DB_HOST: db
+      DB_PORT: '3306'
+      DB_NAME: fivewords
+      DB_USER: fivewords_app
+      DB_PASSWORD: ${DB_PASSWORD:?run deploy/docker/up.sh to create .env}
+      DB_POOL_SIZE: '10'
+      SERVER_SECRET: ${SERVER_SECRET:?run deploy/docker/up.sh to create .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    # Приложение не пишет в свои файлы: read-only ФС и только /tmp в памяти.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    # Кодировка, планировщик событий (очистка истёкших) и приватность:
+    # без binlog, general/slow-логов и тяжёлой performance_schema.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --event-scheduler=ON
+      - --performance-schema=OFF
+      - --skip-log-bin
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?run deploy/docker/up.sh to create .env}
+      MARIADB_DATABASE: fivewords
+      MARIADB_USER: fivewords_app
+      MARIADB_PASSWORD: ${DB_PASSWORD:?run deploy/docker/up.sh to create .env}
+    volumes:
+      - db-data:/var/lib/mysql
+      # init-скрипты выполняются один раз при пустом томе db-data (по алфавиту).
+      - ./deploy/docker/init-00-charset.sql:/docker-entrypoint-initdb.d/00-charset.sql:ro
+      - ./deploy/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./deploy/docker/init-02-grants.sql:/docker-entrypoint-initdb.d/02-grants.sql:ro
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+    # Порт 3306 наружу не публикуется: база доступна только приложению в сети compose.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  db-data:

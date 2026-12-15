@@ -53,7 +53,12 @@ test(
   () => {
     const result = runInstaller(['--help']);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /^Five Words — installer v1\.1/u);
+    const { version } = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
+    const shortVersion = version.split('.').slice(0, 2).join('.');
+    assert.match(
+      result.stdout,
+      new RegExp(`^Five Words — installer v${shortVersion.replaceAll('.', '\\.')}`, 'u'),
+    );
     assert.match(result.stdout, /Usage:/u);
     for (const flag of FLAGS) {
       assert.match(result.stdout, new RegExp(`${flag}\\b`, 'u'), `нет флага ${flag}`);
@@ -82,13 +87,14 @@ test(
   },
 );
 
-test('install.sh: версия печатается и совпадает с константой', { skip: !BASH_AVAILABLE }, () => {
+test('install.sh: версия печатается и совпадает с package.json', { skip: !BASH_AVAILABLE }, () => {
+  const { version } = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
   const result = runInstaller(['--version']);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^fivewords install\.sh 1\.1\.0/u);
+  assert.equal(result.stdout.trim(), `fivewords install.sh ${version}`);
 
   const source = readFileSync(INSTALLER, 'utf8');
-  assert.match(source, /readonly INSTALLER_VERSION="1\.1\.0"/u);
+  assert.ok(source.includes(`readonly INSTALLER_VERSION="${version}"`));
 });
 
 test(
@@ -178,3 +184,18 @@ test(
     assert.match(source, /certbot renew --dry-run --no-random-sleep-on-renew/u);
   },
 );
+
+test('install.sh: Debian 13 ставит MariaDB 11.8 LTS из репозитория Debian', () => {
+  const source = readFileSync(INSTALLER, 'utf8');
+  assert.match(source, /\[ "\$OS_ID" = debian \] && \[ "\$OS_VERSION_ID" = 13 \]/u);
+  assert.match(source, /MariaDB 11\.8 LTS/u);
+  assert.match(source, /\*11\.4\.\* \| \*11\.8\.\*\)/u);
+  assert.match(source, /mariadb-server-version=11\.4/u);
+});
+
+test('install.sh: Ubuntu 26.04 ставит MariaDB 11.8 LTS из репозитория Ubuntu', () => {
+  const source = readFileSync(INSTALLER, 'utf8');
+  assert.match(source, /\[ "\$OS_ID" = ubuntu \] && \[ "\$OS_VERSION_ID" = 26\.04 \]/u);
+  assert.match(source, /MariaDB 11\.8 LTS \(Ubuntu repositories\)/u);
+  assert.match(source, /Installing MariaDB 11\.8 LTS from Ubuntu repositories/u);
+});

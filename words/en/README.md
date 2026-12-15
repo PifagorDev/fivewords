@@ -1,72 +1,53 @@
-# Английский список слов
+# English word list
 
-`words/en.txt` — ровно 7776 английских слов, по одному в строке, нижний
-регистр, только `a–z`, длина 4–9. Пять слов дают около 64,6 бита.
+English · [Русский](README.ru.md)
 
-**Статус:** утверждён как v1 13.12.2026. Автор проекта лично просмотрел
-английские слова и подтвердил, что всё в порядке. Независимая вычитка
-носителем языка не проводилась — это осознанное исключение из первоначального
-плана. Список заморожен; изменения — только отдельным решением, замечания
-пополняют `words/blocklist-en.txt`, после чего сборка повторяется.
+`words/en.txt` — exactly 7776 English words, one per line, lowercase, only `a–z`, length 4–9. Five words give about 64.6 bits.
 
-## Источники
+**Status:** approved as v1 on 13.12.2026. The project author personally reviewed the English words and confirmed everything is fine. No independent native-speaker proofreading was done — a deliberate exception to the original plan. The list is frozen; changes only by a separate decision, remarks go into `words/blocklist-en.txt`, then the build is repeated.
 
-| Файл | Источник | Лицензия |
+## Sources
+
+| File | Source | Licence |
 | --- | --- | --- |
-| `words/source/en/scowl60.txt` | English Speller Database (ESDB, ранее SCOWL v2), [app.aspell.net](https://app.aspell.net/create), `max_size=60`, `spelling=US`, diacritics strip | MIT-like, текст в `COPYRIGHT-ESDB.txt` |
-| `words/source/en/en_50k.txt` | [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords), `content/2018/en/en_50k.txt`, корпус OpenSubtitles2018 | MIT для кода репозитория; частотные данные — CC BY-SA 4.0 (по README репозитория), текст в `../../LICENSE` |
-| `words/blocklist-en.txt` | курируемый список; основа — [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) | CC BY-SA 4.0 для курации (данные `words/`); включённые термины LDNOOBW — CC BY 4.0, текст в `LICENSE-LDNOOBW-CC-BY-4.0.txt` |
+| `words/source/en/scowl60.txt` | English Speller Database (ESDB, formerly SCOWL v2), [app.aspell.net](https://app.aspell.net/create), `max_size=60`, `spelling=US`, diacritics strip | MIT-like, text in `COPYRIGHT-ESDB.txt` |
+| `words/source/en/en_50k.txt` | [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords), `content/2018/en/en_50k.txt`, OpenSubtitles2018 corpus | MIT for the repository code; frequency data — CC BY-SA 4.0 (per the repository README), text in `../../LICENSE` |
+| `words/blocklist-en.txt` | curated list; base — [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) | CC BY-SA 4.0 for the curation (`words/` data); included LDNOOBW terms — CC BY 4.0, text in `LICENSE-LDNOOBW-CC-BY-4.0.txt` |
 
-ESDB сгенерирован 13.12.2026; в файле зафиксированы ревизии
-`ESDB Git Revision: Thu Dec 3 19:08:18 2026 -0500 [92f7c7b]` и
-`App Git Revision: Sun Dec 6 21:44:43 2026 -0500 [cb27e14]`.
-Повторить генерацию можно на `app.aspell.net/create` с теми же параметрами;
-SHA-256 списка ниже фиксирует результат.
+ESDB was generated on 13.12.2026; the file records the revisions `ESDB Git Revision: Thu Dec 3 19:08:18 2026 -0500 [92f7c7b]` and `App Git Revision: Sun Dec 6 21:44:43 2026 -0500 [cb27e14]`. Generation can be repeated at `app.aspell.net/create` with the same parameters; the SHA-256 below pins the result.
 
-## Правила отбора
+## Selection rules
 
-- ровно 7776 слов, все уникальные;
-- только строчные `a–z`, 4–9 букв; имена собственные с заглавной буквы
-  из ESDB отбрасываются, а не приводятся к нижнему регистру;
-- кандидат обязан быть в ESDB и иметь ненулевую частоту в `en_50k.txt`;
-- `words/blocklist-en.txt` — 985 слов: грубые и сексуальные, насилие и
-  оружие, медицина и психика, зависимости, политика и религия, служебные
-  слова, мусор субтитров и бренды; пополняется по итогам просмотра и
-  замечаний;
-- расстояние Левенштейна ≥ 2 между любыми двумя словами: **0 пар** на
-  расстоянии 1, уступка (а) не потребовалась;
-- приоритет частым словам: минимум 689, медиана 2744 по `en_50k.txt`;
-- длины: 4 — 458, 5 — 1000, 6 — 1523, 7 — 1759, 8 — 1641, 9 — 1395.
+- exactly 7776 words, all unique;
+- lowercase `a–z` only, 4–9 letters; ESDB capitalised lines (proper nouns) are dropped rather than lowercased;
+- a candidate must be in ESDB and have a non-zero frequency in `en_50k.txt`;
+- `words/blocklist-en.txt` — 985 words: profanity and sexual terms, violence and weapons, medicine and mental health, addictions, politics and religion, function words, subtitle noise and brands; extended after reviews and remarks;
+- Levenshtein distance ≥ 2 between any two words: **0 pairs** at distance 1, concession (a) was not needed;
+- frequent words first: minimum 689, median 2744 in `en_50k.txt`;
+- lengths: 4 — 458, 5 — 1000, 6 — 1523, 7 — 1759, 8 — 1641, 9 — 1395.
 
-## Сборка
+## Build
 
 ```powershell
 npm run words:build:en          # source + blocklist-en.txt → en.txt
 npm run words:validate -- --lang en
 ```
 
-Сеть не нужна: источники лежат в `words/source/en/`. Сборка детерминирована —
-те же источники и блоклист дают тот же `en.txt`. Сборка также создаёт локальный
-`words/sample-en.md` — 300 слов равномерно по алфавиту для просмотра и замечаний
-(в репозиторий он не входит); независимая вычитка носителем не проводилась.
+No network is needed: the sources live in `words/source/en/`. The build is deterministic — the same sources and blocklist give the same `en.txt`. The build also creates a local `words/sample-en.md` — 300 words evenly across the alphabet for review and remarks (not in the repository); no independent native-speaker proofreading was done.
 
 ## SHA-256
 
-| Файл | SHA-256 |
+| File | SHA-256 |
 | --- | --- |
 | `words/en.txt` | `e45248762c3fb065574f940644abec6d64a24e097ac6bf760a6e520fbbd3810a` |
 | `words/blocklist-en.txt` | `209b4b24ce735fc6e21597785529bbbcec56d44595ffbcf95daf8ac1a8f49276` |
 | `words/source/en/scowl60.txt` | `3c45bb8fc1a8078ea0d12be09014f5642b3818a2e09997991ee6805a8ae78f50` |
 | `words/source/en/en_50k.txt` | `5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458` |
 
-## Лицензии и атрибуция
+## Licences and attribution
 
-- Списки `words/ru.txt`, `words/en.txt` и выборки — производные данные,
-  распространяются по **CC BY-SA 4.0**: `words/LICENSE`.
-- Атрибуция: FrequencyWords (Hermit Dave, OpenSubtitles2018),
-  English Speller Database (Kevin Atkinson), LDNOOBW (Shutterstock).
-- ESDB: текст `COPYRIGHT-ESDB.txt`; FrequencyWords: MIT-текст
-  `LICENSE-FrequencyWords-MIT.txt`; LDNOOBW: `LICENSE-LDNOOBW-CC-BY-4.0.txt`.
-- Код приложения остаётся `AGPL-3.0-only`; данные в `words/` — отдельная
-  лицензия CC BY-SA 4.0, как разрешено правилом проекта.
-- Машинный перевод и транслитерация списка запрещены.
+- The lists `words/ru.txt`, `words/en.txt` and samples are derived data distributed under **CC BY-SA 4.0**: `words/LICENSE`.
+- Attribution: FrequencyWords (Hermit Dave, OpenSubtitles2018), English Speller Database (Kevin Atkinson), LDNOOBW (Shutterstock).
+- ESDB: text `COPYRIGHT-ESDB.txt`; FrequencyWords: MIT text `LICENSE-FrequencyWords-MIT.txt`; LDNOOBW: `LICENSE-LDNOOBW-CC-BY-4.0.txt`.
+- The application code stays `AGPL-3.0-only`; the data in `words/` has a separate CC BY-SA 4.0 licence, as the project rule allows.
+- Machine translation and transliteration of the list are forbidden.
