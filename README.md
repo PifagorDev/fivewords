@@ -17,7 +17,7 @@
 
 # Five Words
 
-**The first secret-sharing service built around five words instead of a link.**
+**A secret-sharing service built around five words instead of a link.**
 
 Five Words lets you send a password, a key, a config snippet, or any text up to 4000 bytes — as five memorable words. The recipient types them on the same site and reads the message. Encryption and decryption happen entirely in the browser. The server never sees your text, your words, or your keys — only an unreadable encrypted blob that is destroyed after the first read. No accounts, no links, no trackers.
 
