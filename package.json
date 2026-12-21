@@ -35,6 +35,6 @@
   "dependencies": {
     "fastify": "^5.12.9",
     "libsodium-wrappers-sumo": "^0.8.4",
-    "mysql2": "^3.26.7"
+    "mysql2": "^3.27.0"
   }
 }
