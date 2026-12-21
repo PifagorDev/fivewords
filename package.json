@@ -33,7 +33,7 @@
     "qrcode": "^1.5.4"
   },
   "dependencies": {
-    "fastify": "^5.12.9",
+    "fastify": "^5.12.10",
     "libsodium-wrappers-sumo": "^0.8.4",
     "mysql2": "^3.26.7"
   }
