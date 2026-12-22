@@ -127,6 +127,7 @@ English is the primary language of the documentation; Russian versions (`*.ru.md
 | [docs/CODE_STYLE.md](docs/CODE_STYLE.md) | Code conventions and Definition of Done |
 | [design/DESIGN.md](design/DESIGN.md) | UI rules, states, accessibility, prototype reference |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
+| [AI_DECLARATION.md](AI_DECLARATION.md) | AI usage declaration: what the human did, what the AI assistant did, levels by area |
 | [LICENSING.md](LICENSING.md) · [TRADEMARK.md](TRADEMARK.md) | AGPL-3.0-only in plain words; brand and domain policy |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [licenses/](licenses/README.md) | Third-party components and full license texts |
 

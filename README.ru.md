@@ -127,6 +127,7 @@ curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v1.2.0/ins
 | [docs/CODE_STYLE.ru.md](docs/CODE_STYLE.ru.md) | Стандарты кода и Definition of Done |
 | [design/DESIGN.ru.md](design/DESIGN.ru.md) | Правила интерфейса, состояния, доступность, прототип |
 | [CHANGELOG.ru.md](CHANGELOG.ru.md) | История релизов |
+| [AI_DECLARATION.ru.md](AI_DECLARATION.ru.md) | Декларация об использовании ИИ: что делал автор, что ИИ-ассистент, уровни по областям |
 | [LICENSING.ru.md](LICENSING.ru.md) · [TRADEMARK.ru.md](TRADEMARK.ru.md) | AGPL-3.0-only простыми словами; бренд и домен |
 | [THIRD_PARTY_NOTICES.ru.md](THIRD_PARTY_NOTICES.ru.md) · [licenses/README.ru.md](licenses/README.ru.md) | Сторонние компоненты и полные тексты лицензий |
 
