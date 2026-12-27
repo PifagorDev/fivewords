@@ -1,6 +1,6 @@
 # Английский список слов
 
-[English](README.md) · **Русский**
+<img src="../../docs/flags/en.svg" width="18" height="12" alt=""> [English](README.md) <img src="../../docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 `words/en.txt` — ровно 7776 английских слов, по одному в строке, нижний
 регистр, только `a–z`, длина 4–9. Пять слов дают около 64,6 бита.

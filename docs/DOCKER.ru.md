@@ -1,5 +1,7 @@
 # Docker
 
+<img src="flags/en.svg" width="18" height="12" alt=""> [English](DOCKER.md) <img src="flags/ru.svg" width="18" height="12" alt=""> **Русский**
+
 Five Words в Docker — способ для сервера, где уже что-то работает (nginx, Caddy, Traefik, другая база, другие контейнеры): на хост ничего не ставится, чужие сервисы не трогаются, а удаляется всё командой `docker compose down`.
 
 Два поддерживаемых способа установки Five Words:
@@ -23,7 +25,7 @@ Docker наши скрипты не устанавливают: использу
 ## Быстрый старт
 
 ```bash
-git clone --depth 1 --branch v1.2.0 https://github.com/PifagorDev/fivewords.git
+git clone --depth 1 --branch v2.0.0 https://github.com/PifagorDev/fivewords.git
 cd fivewords
 ./deploy/docker/up.sh secret.example.com
 ```
@@ -96,11 +98,27 @@ git pull
 
 `up.sh` пересобирает образ приложения (`docker compose up -d --build --wait`). `deploy/schema.sql` применяется только при первой инициализации базы (`CREATE TABLE IF NOT EXISTS`); существующий том не мигрируется — для будущего релиза с миграцией шаги будут описаны отдельно. Секреты, данные базы и сертификаты сохраняются. Для воспроизводимости используйте `--branch vX.Y.Z` (или checkout тега).
 
+### Обновление до 2.0.0
+
+Из любой установки 1.x схема, API записок и `.env` не меняются. Переключитесь на тег релиза и запустите `up.sh` снова:
+
+```bash
+git fetch --tags
+git checkout v2.0.0
+./deploy/docker/up.sh secret.example.com
+```
+
+Приложение запускается с режимом «Диалог»; записки, созданные до обновления, открываются как раньше, а активные комнаты «Диалога» завершаются при перезапуске контейнера (комнаты живут только в RAM).
+
+## Нагрузка и масштабирование (режим «Диалог»)
+
+Режим «Диалог» использует long-poll (до 25 с) вместо WebSocket: комнаты живут в RAM сервера и не делают запросов к базе. Комната — около 0,5–1 КБ, блоб добавляет 4,2 КБ только пока лежит на сервере, ожидающий запрос — около 0,5–1 КБ плюс сокет; 5000 комнат ≈ 5–10 МБ (≤ ~30 МБ с блобами). В простое ожидающий клиент шлёт около 2,4 запроса в минуту (≈ 40 req/s на 1000 ожидающих). В режиме «под ключ» работает Caddy, у которого нет лимита nginx `worker_connections`; сниппет nginx сохраняет `proxy_read_timeout 30s`, чего хватает для 25-секундного long-poll. `MAX_ROOMS` (по умолчанию 5000) и `MAX_ROOM_WAITERS` (по умолчанию 300, общий предел одновременных long-poll) можно задать в `.env`; выше них API отвечает `503` / `429`. Приложение доверяет `X-Forwarded-For` только локальным прокси (`TRUST_PROXY=uniquelocal` в `compose.yaml`): сохраняйте в сниппете nginx перезапись `X-Forwarded-For` на `$remote_addr` (там же добавлен `limit_conn` 32 соединения на IP). Перезапуск контейнеров завершает активные комнаты.
+
 ## Замечания по безопасности
 
 - Docker публикует порты, добавляя правила iptables в обход ufw: в режиме «под ключ» это намеренно (80/443 для Caddy); в режиме proxy `up.sh` привязывается только к `127.0.0.1`, поэтому через Docker снаружи ничего не открывается.
 - Caddy по умолчанию не пишет access-логи (служебные логи идут в stderr контейнера, Docker хранит их в `docker compose logs`); сниппет nginx отключает `access_log`; access-логи Traefik настраивайте по своей политике.
-- HSTS, CSP, X-Frame-Options, Referrer-Policy, COOP/CORP и `Cache-Control: no-store` приложение выставляет само; Caddy и сниппет nginx только проксируют запросы.
+- HSTS, CSP, X-Frame-Options, Referrer-Policy, COOP/CORP и `Cache-Control: no-store` приложение выставляет само; Caddy и сниппет nginx только проксируют запросы. Сниппет nginx (и сайт, который пишет `--setup-nginx`) дополнительно ограничивает TLS 1.2 наборами ECDHE+AEAD (`ssl_ciphers 'ECDHE+AESGCM:ECDHE+CHACHA20'; ssl_prefer_server_ciphers on`) и отдаёт ошибки самого nginx 400/405/413/414/429 тем же generic JSON с security-заголовками через `error_page`; у Caddy свои AEAD-наборы по умолчанию.
 - `.env` с секретами остаётся на хосте (в `.gitignore`); не коммитьте его и не копируйте в образы.
 
 ## Если что-то не так

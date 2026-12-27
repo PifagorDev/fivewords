@@ -1,6 +1,6 @@
 # Бренд и товарный знак
 
-[English](TRADEMARK.md) · **Русский**
+<img src="docs/flags/en.svg" width="18" height="12" alt=""> [English](TRADEMARK.md) <img src="docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 Copyright (C) 2026 PifagorDev.
 

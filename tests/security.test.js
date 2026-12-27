@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import net from 'node:net';
 import { Writable } from 'node:stream';
 import { test } from 'node:test';
 
@@ -132,6 +133,31 @@ test('create отклоняет битые адреса, блобы, ttl и ли
     for (const payload of cases) {
       const response = await app.inject({ method: 'POST', url: '/api/v1/secrets', payload });
       assert.equal(response.statusCode, 400);
+      assert.equal(response.headers['cache-control'], 'no-store');
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test('типы полей строгие: массив вместо строки — 400, а не приведение (F-01)', async () => {
+  const app = buildTestApp();
+  const { body, token } = makePayload();
+  const tokenText = token.toString('base64url');
+  const cases = [
+    { url: '/api/v1/secrets', payload: { ...body, address: [body.address] } },
+    { url: '/api/v1/secrets', payload: { ...body, blob: [body.blob] } },
+    { url: '/api/v1/secrets', payload: { ...body, ttl: ['1h'] } },
+    { url: '/api/v1/secrets', payload: { ...body, revokeHash: [body.revokeHash] } },
+    { url: `/api/v1/secrets/${body.address}/status`, payload: { token: [tokenText] } },
+    { url: `/api/v1/secrets/${body.address}/delete`, payload: { token: [tokenText] } },
+  ];
+
+  try {
+    for (const request of cases) {
+      const response = await app.inject({ method: 'POST', ...request });
+      assert.equal(response.statusCode, 400, `${request.url}: ${response.body}`);
+      assert.deepEqual(response.json(), { error: 'invalid_request' });
       assert.equal(response.headers['cache-control'], 'no-store');
     }
   } finally {
@@ -327,6 +353,17 @@ test('ошибки API отдают generic-ответ и не раскрыва�
     assert.equal(missing.statusCode, 404);
     assert.deepEqual(missing.json(), { error: 'not_found' });
 
+    // text/plain больше не разбирается: 415, как и у остальных не-JSON типов.
+    const textPlain = await app.inject({
+      method: 'POST',
+      url: '/api/v1/secrets',
+      headers: { 'content-type': 'text/plain' },
+      payload: JSON.stringify(makePayload().body),
+    });
+    assert.equal(textPlain.statusCode, 415);
+    assert.deepEqual(textPlain.json(), { error: 'unsupported_media_type' });
+    assert.equal(textPlain.headers['cache-control'], 'no-store');
+
     const longAddress = 'a'.repeat(101);
     const tooLong = await app.inject({
       method: 'POST',
@@ -345,6 +382,55 @@ test('ошибки API отдают generic-ответ и не раскрыва�
   assert.match(output, /E_BOOM/u);
   assert.equal(output.includes('LEAK_SECRET_VALUE'), false);
   assert.equal(output.includes('/boom'), false);
+});
+
+test('ошибки HTTP-парсера (TRACK, дубли Content-Length) — generic JSON с заголовками', async () => {
+  const app = buildTestApp();
+  await app.listen({ port: 0, host: '127.0.0.1' });
+  const { port } = app.server.address();
+
+  /**
+   * Сырой запрос в сокет: ошибки парсера Node.js через app.inject не поднять.
+   *
+   * @param {string} payload
+   * @returns {Promise<string>}
+   */
+  const rawHttp = (payload) =>
+    new Promise((resolve) => {
+      const socket = net.connect(port, '127.0.0.1', () => socket.write(payload));
+      let data = '';
+      const done = () => {
+        socket.destroy();
+        resolve(data);
+      };
+      socket.on('data', (chunk) => {
+        data += chunk.toString('latin1');
+      });
+      socket.on('close', done);
+      socket.on('error', done);
+      socket.setTimeout(1000, done);
+    });
+
+  try {
+    const track = await rawHttp('TRACK / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n');
+    assert.match(track, /^HTTP\/1\.1 400 /u);
+    assert.match(track, /\r\ncache-control: no-store\r\n/iu);
+    assert.match(track, /\r\ncontent-type: application\/json; charset=utf-8\r\n/iu);
+    assert.match(track, /\r\nx-content-type-options: nosniff\r\n/iu);
+    assert.match(track, /\r\nstrict-transport-security: max-age=63072000; includeSubDomains\r\n/iu);
+    assert.equal(track.includes('"message"'), false);
+    assert.equal(track.includes('"statusCode"'), false);
+    assert.ok(track.endsWith('{"error":"invalid_request"}'));
+
+    const duplicateLength = await rawHttp(
+      'POST /api/v1/secrets HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}',
+    );
+    assert.match(duplicateLength, /^HTTP\/1\.1 400 /u);
+    assert.match(duplicateLength, /\r\ncache-control: no-store\r\n/iu);
+    assert.ok(duplicateLength.endsWith('{"error":"invalid_request"}'));
+  } finally {
+    await app.close();
+  }
 });
 
 test('статика не выходит за web/ и не отдаёт .env', async () => {

@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { MAX_LIVE_SECRETS_DEFAULT } from '../web/js/protocol.js';
+import { isIP } from 'node:net';
+
+import {
+  MAX_LIVE_SECRETS_DEFAULT,
+  MAX_ROOMS_DEFAULT,
+  MAX_ROOM_WAITERS_DEFAULT,
+} from '../web/js/protocol.js';
+
+// Имена диапазонов, которые понимает @fastify/proxy-addr.
+const TRUST_PROXY_RANGES = Object.freeze(['loopback', 'linklocal', 'uniquelocal']);
 
 const PLACEHOLDER = 'change-me';
 // Язык интерфейса по умолчанию (APP_LANG): ru или en. Клиент использует его
@@ -23,7 +32,12 @@ const SERVER_SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
 function readInteger(env, name, fallback, min, max) {
   const raw = env[name];
   if (raw === undefined || raw === '') return fallback;
-  const value = Number.parseInt(raw, 10);
+  // Только цифры: parseInt принял бы «3000abc» за 3000, и опечатка в env
+  // молча расходилась бы с ожиданием.
+  if (!/^\d+$/u.test(raw)) {
+    throw new Error(`${name}: ожидается целое число от ${min} до ${max}`);
+  }
+  const value = Number(raw);
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new Error(`${name}: ожидается целое число от ${min} до ${max}`);
   }
@@ -31,19 +45,45 @@ function readInteger(env, name, fallback, min, max) {
 }
 
 /**
- * Читает boolean из env: допустимы только true и false.
+ * Читает TRUST_PROXY: false — напрямую (заголовкам прокси не верим); true —
+ * доверять всем хопам (только если все прокси под вашим контролем); иначе —
+ * список доверенных подсетей прокси через запятую: имена диапазонов
+ * loopback / linklocal / uniquelocal или IP/CIDR (например, loopback для
+ * nginx на хосте, uniquelocal для Docker). Fastify доверяет X-Forwarded-For
+ * только если непосредственный пир входит в список, и берёт правый адрес
+ * цепочки — подставленный клиентом адрес слева не действует.
  *
  * @param {NodeJS.ProcessEnv} env
- * @param {string} name
- * @param {boolean} fallback
- * @returns {boolean}
+ * @returns {boolean|string}
  */
-function readBoolean(env, name, fallback) {
-  const raw = env[name];
-  if (raw === undefined || raw === '') return fallback;
+function readTrustProxy(env) {
+  const raw = env.TRUST_PROXY;
+  if (raw === undefined || raw === '') return false;
   if (raw === 'true') return true;
   if (raw === 'false') return false;
-  throw new Error(`${name}: ожидается true или false`);
+  const tokens = raw.split(',').map((token) => token.trim());
+  if (tokens.some((token) => token === '')) {
+    throw new Error('TRUST_PROXY: пустой элемент в списке подсетей');
+  }
+  for (const token of tokens) {
+    if (TRUST_PROXY_RANGES.includes(token)) continue;
+    const slash = token.indexOf('/');
+    const address = slash >= 0 ? token.slice(0, slash) : token;
+    const family = isIP(address);
+    if (family === 0) {
+      throw new Error(
+        'TRUST_PROXY: ожидается false, true или список подсетей (loopback, uniquelocal, IP или CIDR через запятую)',
+      );
+    }
+    if (slash >= 0) {
+      const prefix = token.slice(slash + 1);
+      const max = family === 4 ? 32 : 128;
+      if (!/^\d{1,3}$/u.test(prefix) || Number(prefix) < 1 || Number(prefix) > max) {
+        throw new Error('TRUST_PROXY: неверная длина префикса подсети');
+      }
+    }
+  }
+  return tokens.join(',');
 }
 
 /**
@@ -56,8 +96,10 @@ function readBoolean(env, name, fallback) {
  *   host: string,
  *   port: number,
  *   appLang: string,
- *   trustProxy: boolean,
+ *   trustProxy: boolean|string,
  *   maxSecrets: number,
+ *   maxRooms: number,
+ *   maxRoomWaiters: number,
  *   serverSecret: Buffer,
  *   db: { host: string, port: number, database: string, user: string, password: string, connectionLimit: number }
  * }>}
@@ -87,8 +129,12 @@ export function loadConfig(env = process.env) {
     host: env.HOST ?? '127.0.0.1',
     port: readInteger(env, 'PORT', 3000, 1, 65535),
     appLang,
-    trustProxy: readBoolean(env, 'TRUST_PROXY', false),
+    trustProxy: readTrustProxy(env),
     maxSecrets: readInteger(env, 'MAX_SECRETS', MAX_LIVE_SECRETS_DEFAULT, 1, 10_000_000),
+    // Комнаты живут только в памяти: MAX_ROOMS ограничивает их число (503 при пределе).
+    maxRooms: readInteger(env, 'MAX_ROOMS', MAX_ROOMS_DEFAULT, 1, 100_000),
+    // Общий предел одновременных long-poll ожиданий (сверх него — 429).
+    maxRoomWaiters: readInteger(env, 'MAX_ROOM_WAITERS', MAX_ROOM_WAITERS_DEFAULT, 1, 100_000),
     serverSecret,
     db: {
       host: env.DB_HOST ?? '127.0.0.1',

@@ -172,7 +172,11 @@ export function translate(root = document) {
   if (titleKey) document.title = t(titleKey);
 
   const description = document.querySelector('meta[name="description"]');
-  if (description) description.setAttribute('content', t('meta.description'));
+  if (description) {
+    // У about.html и offline.html своё описание (data-description-key).
+    const key = document.documentElement.dataset.descriptionKey ?? 'meta.description';
+    description.setAttribute('content', t(key));
+  }
 }
 
 /** Обновляет состояние кнопок переключателя языка. */

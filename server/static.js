@@ -8,6 +8,8 @@ import { API_PREFIX } from '../web/js/protocol.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB_ROOT = join(ROOT, 'web');
+// Страница для браузера на неизвестный адрес (отдаётся со статусом 404).
+const NOT_FOUND_PAGE = join(WEB_ROOT, '404.html');
 // Оба списка слов доступны браузеру: язык интерфейса и язык слов независимы.
 const WORDLIST_PATHS = new Map([
   ['/words/ru.txt', join(ROOT, 'words', 'ru.txt')],
@@ -69,6 +71,29 @@ function resolveSafePath(root, urlPath) {
 export function registerStaticRoutes(app, { appLang = 'ru' } = {}) {
   // Значение уходит в атрибут HTML, поэтому пропускаем только известные языки.
   const defaultLang = appLang === 'en' ? 'en' : 'ru';
+  // Язык экземпляра (APP_LANG) передаём в разметке, без отдельного API:
+  // клиент берёт его только для браузеров с неподдерживаемым языком.
+  const renderHtml = (html) => html.replace('<html ', `<html data-default-lang="${defaultLang}" `);
+  const sendHtml = async (reply, filePath, status = 200) => {
+    const html = await fs.readFile(filePath, 'utf8');
+    reply.code(status);
+    reply.header('Content-Type', MIME_TYPES.get('.html'));
+    reply.header('Cache-Control', 'no-cache');
+    return reply.send(renderHtml(html));
+  };
+  // Браузеру (Accept: text/html) на неизвестный адрес — HTML-страница 404;
+  // API-клиентам и остальным — прежний generic JSON.
+  const notFound = async (request, reply) => {
+    if (String(request.headers.accept ?? '').includes('text/html')) {
+      try {
+        return await sendHtml(reply, NOT_FOUND_PAGE, 404);
+      } catch {
+        // Страницы нет — отвечаем JSON, как раньше.
+      }
+    }
+    return reply.code(404).send({ error: 'not_found' });
+  };
+
   const serve = async (request, reply) => {
     const pathname = new URL(request.url, 'http://localhost').pathname;
 
@@ -85,26 +110,22 @@ export function registerStaticRoutes(app, { appLang = 'ru' } = {}) {
       filePath = resolveSafePath(WEB_ROOT, pathname === '/' ? '/index.html' : pathname);
     }
 
-    if (!filePath) return reply.code(404).send({ error: 'not_found' });
+    if (!filePath) return notFound(request, reply);
 
     try {
       const stats = await fs.stat(filePath);
-      if (!stats.isFile()) return reply.code(404).send({ error: 'not_found' });
+      if (!stats.isFile()) return notFound(request, reply);
 
       const extension = extname(filePath).toLowerCase();
+      if (extension === '.html') return await sendHtml(reply, filePath);
+
       reply.header('Content-Type', MIME_TYPES.get(extension) ?? 'application/octet-stream');
       // sw.js всегда перепроверяем: иначе браузер может час не замечать новую версию.
-      const noCache = extension === '.html' || pathname === '/sw.js';
+      const noCache = pathname === '/sw.js';
       reply.header('Cache-Control', noCache ? 'no-cache' : 'public, max-age=3600');
-      if (extension === '.html') {
-        // Язык экземпляра (APP_LANG) передаём в разметке, без отдельного API:
-        // клиент берёт его только для браузеров с неподдерживаемым языком.
-        const html = await fs.readFile(filePath, 'utf8');
-        return reply.send(html.replace('<html ', `<html data-default-lang="${defaultLang}" `));
-      }
       return reply.send(createReadStream(filePath));
     } catch {
-      return reply.code(404).send({ error: 'not_found' });
+      return notFound(request, reply);
     }
   };
 

@@ -1,6 +1,6 @@
 # Third-party components and licences
 
-English · [Русский](THIRD_PARTY_NOTICES.ru.md)
+<img src="docs/flags/en.svg" width="18" height="12" alt=""> **English** <img src="docs/flags/ru.svg" width="18" height="12" alt=""> [Русский](THIRD_PARTY_NOTICES.ru.md)
 
 The project is distributed under `AGPL-3.0-only` (see [`LICENSE`](LICENSE) and [`LICENSING.md`](LICENSING.md)). Below are the main third-party components. Full licence texts for the main components are collected in [`licenses/`](licenses/README.md); font, word-list and vendored libsodium texts live in `web/fonts/`, `words/`, `words/en/`, `words/source/` and `web/vendor/`.
 

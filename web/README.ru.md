@@ -1,6 +1,6 @@
 # web/
 
-[English](README.md) · **Русский**
+<img src="../docs/flags/en.svg" width="18" height="12" alt=""> [English](README.md) <img src="../docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 Фронтенд v1: чистый JavaScript, ES-модули, без внешних CDN.
 
@@ -11,7 +11,12 @@
   Unbounded/Onest (OFL), `css/extra.css` — новые состояния сервиса и шторка
   «Как это устроено»;
 - `js/app.js` — интерфейс и сценарии; `js/crypto-worker.js` — Argon2id,
-  KDF, XChaCha20-Poly1305; `js/protocol.js` — общие константы v1;
+  KDF, XChaCha20-Poly1305; `js/room-crypto.js` — рамка комнаты v2, ключи по
+  ходам, AD `FWROOM01`; `js/protocol.js` — общие константы v1 и `ROOM_*` (v2.0.0);
+- `js/room.js` — сценарии комнаты «Диалог» (создание, вход по словам,
+  long-poll, статусы, таймер, закрытие, возврат в комнату); `js/slots.js` —
+  общие пять слотов для записки и входа в комнату (включая мобильную вставку
+  без события `paste`);
 - `js/sheet.js` — общий контроллер модальной шторки (фокус-трап, Esc, возврат
   фокуса, `inert`/`aria-hidden`, `body.no-scroll`); `js/about-sheet.js` —
   загрузка текста из `about.html` в шторку; `js/donate-sheet.js` — вкладки,

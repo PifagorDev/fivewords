@@ -6,12 +6,14 @@
   --text: #0c2238;
   --mut: #4d6a82;
   --line: rgba(12, 34, 56, 0.13);
-  --danger: #d6454b;
-  --danger-soft: rgba(214, 69, 75, 0.1);
-  --danger-line: rgba(214, 69, 75, 0.28);
+  --danger: #c53a40;
+  --danger-soft: rgba(197, 58, 64, 0.1);
+  --danger-line: rgba(197, 58, 64, 0.28);
   --a1: #2f7bff;
   --a2: #14b8c4;
   --a3: #31c48d;
+  /* Текстовый «успех» (статус «Прочитано»): в светлой теме темнее --a3 ради контраста AA. */
+  --ok: #0e7a63;
   --chip: #fff;
   --fld: rgba(255, 255, 255, 0.92);
   --glow: rgba(20, 184, 196, 0.38);
@@ -28,9 +30,13 @@
     --text: #eaf4ff;
     --mut: #8fb0cc;
     --line: rgba(160, 205, 255, 0.17);
+    --danger: #ff8a90;
+    --danger-soft: rgba(255, 138, 144, 0.12);
+    --danger-line: rgba(255, 138, 144, 0.32);
     --a1: #3b8cff;
     --a2: #22d3c5;
     --a3: #4ade9a;
+    --ok: #4ade9a;
     --chip: rgba(255, 255, 255, 0.07);
     --fld: rgba(5, 18, 36, 0.55);
     --glow: rgba(34, 211, 197, 0.42);
@@ -44,9 +50,13 @@
   --text: #eaf4ff;
   --mut: #8fb0cc;
   --line: rgba(160, 205, 255, 0.17);
+  --danger: #ff8a90;
+  --danger-soft: rgba(255, 138, 144, 0.12);
+  --danger-line: rgba(255, 138, 144, 0.32);
   --a1: #3b8cff;
   --a2: #22d3c5;
   --a3: #4ade9a;
+  --ok: #4ade9a;
   --chip: rgba(255, 255, 255, 0.07);
   --fld: rgba(5, 18, 36, 0.55);
   --glow: rgba(34, 211, 197, 0.42);

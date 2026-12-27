@@ -1,6 +1,6 @@
 # Contributing
 
-English · [Русский](CONTRIBUTING.ru.md)
+<img src="docs/flags/en.svg" width="18" height="12" alt=""> **English** <img src="docs/flags/ru.svg" width="18" height="12" alt=""> [Русский](CONTRIBUTING.ru.md)
 
 Thanks for your interest. The project is open source under `AGPL-3.0-only`; you can contribute code, tests, documentation, translations and bug reports.
 

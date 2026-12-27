@@ -7,7 +7,7 @@
       "name": "USDT",
       "network": "TRON (TRC-20)",
       "address": "ЗАМЕНИТЬ",
-      "warning": "Отправляй только USDT в сети TRON (TRC-20). Монеты, отправленные в другую сеть, не вернуть."
+      "warning": "Отправляй USDT только в сети TRON (TRC-20). Монеты, отправленные в другую сеть, не вернуть."
     },
     {
       "id": "gram",
@@ -15,7 +15,7 @@
       "name": "Gram",
       "network": "TON",
       "address": "ЗАМЕНИТЬ",
-      "warning": "Отправляй только Gram (GRAM) в сети TON (The Open Network)."
+      "warning": "Отправляй Gram (GRAM) только в сети TON (The Open Network)."
     },
     {
       "id": "btc",
@@ -23,7 +23,7 @@
       "name": "Bitcoin",
       "network": "Bitcoin",
       "address": "ЗАМЕНИТЬ",
-      "warning": "Отправляй только Bitcoin (BTC) в сети Bitcoin."
+      "warning": "Отправляй Bitcoin (BTC) только в сети Bitcoin."
     }
   ]
 }

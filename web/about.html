@@ -1,10 +1,14 @@
 <!doctype html>
-<html lang="ru" data-title-key="meta.aboutTitle">
+<html lang="ru" data-title-key="meta.aboutTitle" data-description-key="meta.aboutDescription">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Как это устроено — Пять слов</title>
+    <meta
+      name="description"
+      content="Как устроены «Пять слов»: шифрование в браузере, что сервер хранит и чего не хранит, поддержка устройств."
+    />
     <meta name="theme-color" content="#eaf3fb" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#071a33" media="(prefers-color-scheme: dark)" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -40,10 +44,22 @@
           <span class="brand-tag" data-i18n="brand.tag">Секрет без ссылки</span>
         </span>
         <div class="lang-switch" role="group" data-i18n-aria-label="language.label">
-          <button type="button" data-lang-switch="ru" aria-pressed="false" aria-label="Русский">
+          <button
+            type="button"
+            data-lang-switch="ru"
+            aria-pressed="false"
+            aria-label="RU — Русский"
+            data-i18n-aria-label="language.ru"
+          >
             RU
           </button>
-          <button type="button" data-lang-switch="en" aria-pressed="false" aria-label="English">
+          <button
+            type="button"
+            data-lang-switch="en"
+            aria-pressed="false"
+            aria-label="EN — English"
+            data-i18n-aria-label="language.en"
+          >
             EN
           </button>
         </div>
@@ -53,36 +69,57 @@
         <div class="view on" id="about-content">
           <h1 data-sheet-hide data-i18n="aboutSheet.title">Как это устроено</h1>
           <p data-i18n="about.intro">
-            Ты пишешь текст, сайт шифрует его прямо в браузере и превращает в пять слов. Слова — это
-            и есть ключ. Сервер не знает ни слов, ни текста.
+            Сайт умеет две вещи: передать секрет запиской и открыть приватный диалог. В обоих
+            случаях шифрование происходит прямо в браузере, а сервер видит только нечитаемый набор
+            байт.
+          </p>
+
+          <h2 data-i18n="about.noteTitle">Записка</h2>
+          <p data-i18n="about.noteText">
+            Ты пишешь текст, сайт шифрует его и превращает в пять слов. Слова — это и есть ключ.
+            Получатель вводит их на этом же сайте и читает сообщение один раз. Сервер хранит адрес
+            сообщения (32 байта), нечитаемый шифртекст, срок жизни и хеш токена отзыва — этого
+            достаточно, чтобы отдать сообщение один раз и удалить.
+          </p>
+
+          <h2 data-i18n="about.roomTitle">Диалог</h2>
+          <p data-i18n="about.roomText">
+            Пять слов — приглашение в комнату. Собеседник вводит их, и вы пишете по очереди: на
+            сервере в каждый момент лежит максимум один зашифрованный блок данных, только в памяти и
+            без записи на диск. Комната живёт один час, закрыть её может любой участник. Слова —
+            одноразовое приглашение: когда собеседник вошёл, они больше не нужны. Пока час не истёк,
+            устройство каждого участника помнит комнату, так что вернуться можно и без слов.
+            Сообщение удаляется с сервера, как только его забрали, и исчезает в интерфейсе после
+            прочтения. Код можно скопировать одной кнопкой.
           </p>
 
           <h2 data-i18n="about.storesTitle">Что хранит сервер</h2>
           <p data-i18n="about.stores">
-            Адрес сообщения (32 байта), нечитаемый шифртекст, срок жизни и хеш токена отзыва. Этого
-            достаточно, чтобы отдать сообщение один раз и удалить.
+            У записки — адрес сообщения (32 байта), нечитаемый шифртекст, срок жизни и хеш токена
+            отзыва. У комнаты — только метаданные в памяти: адрес, хеши токенов участников,
+            состояние хода и текущий блок данных, пока его не забрали. На диск комнаты не пишутся.
           </p>
 
           <h2 data-i18n="about.notStoresTitle">Чего сервер не хранит</h2>
           <p data-i18n="about.notStores">
-            Слов, ключа, открытого текста и IP-адресов на диске. Запросы к API не логируются,
-            access-логи выключены.
+            Слов, ключа, открытого текста, типа сообщения и IP-адресов на диске. Запросы к API не
+            логируются, access-логи выключены.
           </p>
 
           <h2 data-i18n="about.importantTitle">Что важно знать</h2>
           <p data-i18n="about.important1">
-            Если кто-то перехватил слова и открыл сообщение первым, получатель увидит «Не найдено
-            или уже прочитано», а отправитель — «Прочитано». Так вы поймёте, что канал со словами
-            скомпрометирован.
+            Записка: если кто-то перехватил слова и открыл сообщение первым, получатель увидит «Не
+            найдено или уже прочитано», а отправитель — «Прочитано». Так ты поймёшь, что слова
+            попали в чужие руки. Комната: слова — это приглашение, и войти первым может любой, у
+            кого они есть. Поэтому передавай их лично.
           </p>
           <p data-i18n="about.important2">
             Сервис не защищает от заражённого устройства и от перехвата самих слов. История буфера
-            обмена операционной системы может сохранить скопированные слова или текст — учитывай
-            это.
+            обмена в системе может сохранить скопированные слова или текст — помни об этом.
           </p>
           <p data-i18n="about.important3">
-            Код шифрования браузер получает с нашего сайта, без внешних CDN. Исходный код доступен
-            для проверки.
+            Код шифрования браузер получает с нашего сайта, без внешних CDN. Исходный код открыт для
+            проверки.
           </p>
 
           <h2 data-i18n="about.devicesTitle">Поддержка устройств</h2>
@@ -118,6 +155,18 @@
           <span data-i18n="footer.licenseBefore">Исходный код открыт по лицензии</span>
           <span class="foot-license-id">AGPL-3.0-only</span
           ><span data-i18n="footer.licenseAfter">.</span>
+        </p>
+        <p class="foot-ver">
+          <a
+            class="ver"
+            href="https://github.com/PifagorDev/fivewords/releases/tag/v2.0.0"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-version
+            data-i18n-title="footer.releaseTitle"
+            data-i18n-aria-label="footer.releaseAria"
+            >v2.0.0</a
+          >
         </p>
       </footer>
     </main>

@@ -1,8 +1,8 @@
 # Threat Model
 
-English · [Русский](THREAT_MODEL.ru.md)
+<img src="flags/en.svg" width="18" height="12" alt=""> **English** <img src="flags/ru.svg" width="18" height="12" alt=""> [Русский](THREAT_MODEL.ru.md)
 
-Date: 11.12.2026; updated 14.12.2026. Scope: v1 (RU/EN), the hosted instance and personal self-hosting. This document complements `docs/ARCHITECTURE.md` and `PRIVACY.md`; how to report a vulnerability — `SECURITY.md`.
+Date: 11.12.2026; updated 23.12.2026. Scope: notes and the Dialogue mode (RU/EN), the hosted instance and personal self-hosting. This document complements `docs/ARCHITECTURE.md` and `PRIVACY.md`; how to report a vulnerability — `SECURITY.md`.
 
 ## 1. What we protect
 
@@ -11,6 +11,7 @@ Date: 11.12.2026; updated 14.12.2026. Scope: v1 (RU/EN), the hosted instance and
 - **The master key, encryption key and revoke token** — exist only in the browser.
 - **The address** — 32 bytes derived from the words; links requests but does not reveal the text.
 - **Metadata**: existence, lifetime, creation and read times.
+- **Dialogue room messages** — each turn is protected like a note; the room session token exists only in the browser and as a SHA-256 on the server.
 - **Availability** of the service and the **integrity of the code** served to the browser.
 
 Not protected: the user's device, the channel used to pass the words (voice, messenger, paper) and the self-host operator who controls their own server.
@@ -51,6 +52,8 @@ Assumptions:
 
 The server sees the correlation "address — creation time — read time", but does not know who the sender or recipient is and cannot tie the address to the text without the words.
 
+**Dialogue rooms** (server RAM only): the room address, lifetime and state, the turn and sequence number, SHA-256 of the session tokens, presence with a grace window of about 35 seconds, delivery and read times of the current message and at most one 4137-byte blob. The message kind (text or code) is encrypted inside the frame. Nothing about rooms is written to the database, disk, logs or provider backups; a restart or update ends active rooms.
+
 ## 4. Threats and mitigations
 
 | ID | Threat | Mitigations | Residual risk |
@@ -69,10 +72,12 @@ The server sees the correlation "address — creation time — read time", but d
 | T12 | Self-host code substitution | Open code, AGPL, reproducible builds, official domain separate | The user trusts the specific instance |
 | T13 | Telling a real blob from a fake | Same size and first byte; determinism by address | Different transaction execution time (R3) |
 | T14 | Read/expired/deleted race | `expires_at` check in every operation; idempotent responses | Client/server clock skew (handled via `serverTime`) |
-| T15 | Leaking through errors | Generic `{error:…}` responses without details, including router 400/414/500 errors; logs without bodies and IPs | 409/429/503 code differences by design |
+| T15 | Leaking through errors | Generic `{error:…}` responses without details, including router 400/414/500 errors, raw HTTP parser errors (TRACK, duplicate `Content-Length`, oversized headers) and nginx-generated 400/405/413/414/429 (same JSON and security headers); logs without bodies and IPs | 409/429/503 code differences by design; nginx 502/503/504 keep its HTML page |
 | T16 | Weak word list | Approved 7776-word list; Levenshtein ≥ 2; blocklist; tests | Users could pick predictable words manually? No: words are generated |
 | T17 | Service worker cache | Only the shell is cached; `/api/` is not; cache version; `/sw.js` is `no-cache`, the shell is fetched with `cache: 'reload'` | A stale tab until reload |
 | T18 | Donation address substitution | Single config, a test checks README and QR | Malicious repository change before release |
+| T19 | Live dialogue metadata | Rooms live in RAM only (no database, disk, logs or backups); at most one blob per turn, deleted on fetch; the message kind is encrypted inside the frame; presence is a boolean with a grace window; either participant can close the room | The operator sees that a room exists and when messages are exchanged (timing and volume) — R16; a process memory dump — R17 |
+| T20 | Room pool and long-poll exhaustion | `room_create` 10/min and `room_join` 30/min per IP; soft cap 20 rooms per IP; `MAX_ROOMS` with eviction of the oldest room without active waiters; ghost rooms (no messages, no waiters) close after 10 minutes; waits capped at 16 per IP and `MAX_ROOM_WAITERS` (300) in total, `room_wait` 120/min; nginx `limit_conn` 32 connections per IP (nginx counts IPv6 per /128 address — no prefix grouping; the application's IP keys group IPv6 by /64) | A distributed attack with many IPv6 /64 prefixes or proxies can still occupy the global wait cap or the pool for a while — R19 |
 
 ## 5. Residual risks
 
@@ -86,13 +91,17 @@ The server sees the correlation "address — creation time — read time", but d
 | R6 | Self-host operator | Can change the code and observe traffic | Trust in the specific instance; the official domain is separate |
 | R7 | The user's device | Keyloggers, extensions, malware | Outside the model; device hygiene |
 | R8 | TTL up to 7 days | The blob lives longer — the attack window is longer | Choose 1 hour/24 hours when possible |
-| R9 | No proof-of-knowledge on open | The address is derived from the words; anyone who knows the address can "burn" the message | The address is not published; TLS; v2 may add a proof |
+| R9 | No proof-of-knowledge on open (notes) | The address is derived from the words; anyone who knows the address can "burn" the message | The address is not published; TLS; in dialogue rooms (v2.0.0) joining requires proof of knowing the words — R9 is closed for rooms, notes are unchanged |
 | R10 | Browser and libsodium bugs | Third-party code, WASM | Pinned versions, vendor, tests, updates via Dependabot |
 | R11 | Legal compulsion | The operator may hand over metadata | Data minimisation; provider-backup warning; legal review before public launch |
 | R12 | Capacity and memory | 2 GB Android and 2 GB VPS are the lower bound | The "Not enough memory" screen; 50 000 records; VPS from 2 GB |
-| R13 | Rate limiter: >50k unique IPs | Memory is capped at 50k buckets; old ones are evicted | WAF/provider; per-subnet limits — later |
+| R13 | Rate limiter: >50k unique IPs | Memory is capped at 50k buckets; the least recently used ones are evicted; IPv6 is grouped by /64 | WAF/provider; IPv4 address rotation and many /64 prefixes on a botnet remain outside the limiter |
 | R14 | DB pool queue is unbounded | `queueLimit: 0` in mysql2 | Observe on the VPS; cap the queue and return 503 if needed |
-| R15 | Provider snapshots and backups | The installation does not disable them; disk copies may keep ciphertext and metadata longer than the lifetime and after read/delete | Warning in `docs/SELF_HOST.md` and `PRIVACY.md`; disable in the provider panel or choose a provider without them; plaintext stays unreadable without the five words |
+| R15 | Provider snapshots and backups | The installation does not disable them; disk copies may keep ciphertext and metadata longer than the lifetime and after read/delete | Warning in `docs/SELF_HOST.md` and `PRIVACY.md`; disable in the provider panel or choose a provider without them; plaintext stays unreadable without the five words; dialogue rooms are never written to disk and do not reach snapshots or backups |
+| R16 | Presence and timings of a dialogue | Long-poll and the presence pill require the server to know who is waiting right now | Do not put sensitive facts into the pattern of messages; close the room when the conversation is over; the room lives one hour |
+| R17 | Process memory dump | Room state (address, token hashes, presence, the current blob while it sits on the server) lives in the memory of the server process | Host-level protection (systemd hardening, `LimitCORE=0`, no swap); a compromised host is outside the model; close the room when done |
+| R18 | Room key in `localStorage` | Needed to return to the room after closing the tab without the words; kept only for a full room (the guest has joined) until the end of its hour | The key appears only after the second participant joins; deleted on close, expiry and with "Forget room"; the words are not stored; the key gives no words, notes or other rooms; CSP and no XSS | Access to an unlocked browser profile or device within the hour = access to the room (like an open tab); do not open the site with third-party extensions |
+| R19 | Distributed room flood | Room and wait caps are global; many IPv6 /64 prefixes or proxies can fill the wait cap (`MAX_ROOM_WAITERS`) or the room pool for a while | Keep `MAX_ROOM_WAITERS` and nginx `limit_conn` close to the instance capacity; for a public instance add provider/WAF rate limits in front; idle rooms are evicted and every room ends after an hour | A flood can make the Dialogue temporarily refuse new waits (`429`) or rooms (`503`) — notes are not affected |
 
 ## 6. Out of scope
 
@@ -105,7 +114,7 @@ The server sees the correlation "address — creation time — read time", but d
 
 ## 7. How we verify
 
-- 54 node tests and 27 E2E in CI: API, one-time reading, fake blob, rate limits, headers, CSP, generic errors, canonical base64, no external requests, EN interface without Cyrillic (`tests/`). `npm audit` — 0 vulnerabilities.
+- 148 node tests and 36 E2E in CI: API, one-time reading, fake blob, rate limits, headers, CSP, generic errors (API, router, HTTP parser, nginx templates), strict schema types, canonical base64, no Cyrillic in English strings, no external requests, EN interface without Cyrillic, the room registry (eviction, ghosts, wait caps), room API, room cryptography, slots, the room session with its key, the room leader-tab lock, the IPv6 /64 client keys and `TRUST_PROXY` subnet trust, and the dialogue E2E suite (`tests/`). `npm audit` — 0 vulnerabilities.
 - `docs/SELF_HOST.md` — operational checks on the VPS; `PRIVACY.md` — what data is stored and for how long.
 - Before a public launch: log checks on the VPS, grep for the test client's IP, snapshot warning in the documentation, an independent security review if possible.
 - The threat model is revisited when the API, cryptography or storage changes or a language is added.

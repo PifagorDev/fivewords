@@ -1,6 +1,6 @@
 # Декларация об использовании ИИ
 
-[English](AI_DECLARATION.md) · **Русский**
+<img src="docs/flags/en.svg" width="18" height="12" alt=""> [English](AI_DECLARATION.md) <img src="docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 «Пять слов» (Five Words) создан человеком — PifagorDev — в связке с ИИ-ассистентом (Cline). Ни один релиз не выходил без проверки и приёмки человеком.
 

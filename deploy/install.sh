@@ -33,7 +33,7 @@ if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
   SELF="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/$(basename -- "${BASH_SOURCE[0]}")"
 fi
 
-readonly INSTALLER_VERSION="1.2.0"
+readonly INSTALLER_VERSION="2.0.0"
 
 # --- Закреплённые версии и контрольные суммы ---------------------------------
 # Node.js скачивается с nodejs.org и проверяется по SHA-256 (linux-x64/arm64).
@@ -43,9 +43,14 @@ readonly NODE_SHA256_ARM64="99064162db575e6a4cf77a6c34ea278b41d535808078766ec6eb
 # Релизный архив приложения: URL и SHA-256. Пока публичного релиза нет,
 # SHA-256 нулевой: установка без --source честно откажется работать
 # (fail-closed), а тесты до публикации используют --source.
-readonly SOURCE_URL="https://github.com/PifagorDev/fivewords/releases/download/v1.2.0/fivewords-1.2.0.tar.gz"
+readonly SOURCE_URL="https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/fivewords-2.0.0.tar.gz"
 readonly SOURCE_SHA256_PLACEHOLDER="0000000000000000000000000000000000000000000000000000000000000000"
 readonly SOURCE_SHA256="${SOURCE_SHA256_PLACEHOLDER}"
+# Официальный скрипт репозитория MariaDB: URL и закреплённый SHA-256. Скрипт
+# вендора меняется со временем; при несовпадении установка останавливается
+# (fail-closed), и константу обновляют вместе с установщиком (W-16).
+readonly MARIADB_SETUP_URL="https://r.mariadb.com/downloads/mariadb_repo_setup"
+readonly MARIADB_SETUP_SHA256="8481e29c97100ed53465c0444e35eba044085dd7cea9c20f2484d12e73528d16"
 
 readonly APP_USER="fivewords"
 readonly APP_GROUP="fivewords"
@@ -129,10 +134,13 @@ SERVER_SECRET=""
 ROLLBACK_NEEDED=0
 APP_REPLACED=0
 UNIT_INSTALLED=0
+UNIT_WAS_ENABLED=0
 UNIT_BACKUP=""
 NGINX_CONFIGURED=0
 NGINX_PKG_INSTALLED=0
 NGINX_DEFAULT_REMOVED=0
+NGINX_RENDERED=0
+NGINX_BACKUP=""
 CERT_CREATED=0
 DB_CREATED=0
 USER_CREATED=0
@@ -140,6 +148,8 @@ GROUP_CREATED=0
 ENV_CREATED=0
 NODE_CREATED=0
 SELF_INSTALLED=0
+SELF_UPDATED=0
+SELF_BACKUP=""
 STATE_WRITTEN=0
 STATE_BACKUP=""
 NEW_APP_VERSION=""
@@ -231,7 +241,7 @@ print_banner() {
 
 usage_en() {
   cat <<'EOF'
-Five Words — installer v1.2 (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13)
+Five Words — installer v2.0 (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13)
 
 Usage:
   sudo bash install.sh                      # interactive wizard (recommended)
@@ -263,14 +273,14 @@ Messages follow the system locale (ru_* → Russian, otherwise English).
 Override with INSTALL_LANG=en|ru; set NO_COLOR=1 to disable colors.
 
 After installation a copy is available as /usr/local/sbin/fivewords-install:
-  sudo fivewords-install --update --source /root/fivewords-1.2.0.tar.gz
+  sudo fivewords-install --update --source /root/fivewords-2.0.0.tar.gz
   sudo fivewords-install --uninstall
 EOF
 }
 
 usage_ru() {
   cat <<'EOF'
-«Пять слов» / Five Words — установщик v1.2 (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13)
+«Пять слов» / Five Words — установщик v2.0 (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13)
 
 Использование:
   sudo bash install.sh                      # интерактивный мастер (рекомендуется)
@@ -302,7 +312,7 @@ usage_ru() {
 Переопределение: INSTALL_LANG=en|ru; цвета отключаются через NO_COLOR=1.
 
 После установки копия скрипта доступна как /usr/local/sbin/fivewords-install:
-  sudo fivewords-install --update --source /root/fivewords-1.2.0.tar.gz
+  sudo fivewords-install --update --source /root/fivewords-2.0.0.tar.gz
   sudo fivewords-install --uninstall
 EOF
 }
@@ -997,9 +1007,10 @@ rollback() {
   local any=0
   local prev_restored=0
   if [ "$APP_REPLACED" = 1 ] || [ "$UNIT_INSTALLED" = 1 ] || [ "$NGINX_CONFIGURED" = 1 ] ||
-    [ "$CERT_CREATED" = 1 ] || [ "$DB_CREATED" = 1 ] || [ "$USER_CREATED" = 1 ] ||
-    [ "$ENV_CREATED" = 1 ] || [ "$NODE_CREATED" = 1 ] || [ "$SELF_INSTALLED" = 1 ] ||
-    [ "$STATE_WRITTEN" = 1 ] || [ -d "$STAGE_DIR" ]; then
+    [ "$NGINX_RENDERED" = 1 ] || [ "$CERT_CREATED" = 1 ] || [ "$DB_CREATED" = 1 ] ||
+    [ "$USER_CREATED" = 1 ] || [ "$ENV_CREATED" = 1 ] || [ "$NODE_CREATED" = 1 ] ||
+    [ "$SELF_INSTALLED" = 1 ] || [ "$SELF_UPDATED" = 1 ] || [ "$STATE_WRITTEN" = 1 ] ||
+    [ -d "$STAGE_DIR" ]; then
     any=1
   fi
   [ "$any" = 1 ] || return 0
@@ -1021,14 +1032,23 @@ rollback() {
   rm -rf "$STAGE_DIR" >/dev/null 2>&1
 
   if [ "$UNIT_INSTALLED" = 1 ]; then
-    systemctl disable fivewords >/dev/null 2>&1
     if [ -n "$UNIT_BACKUP" ] && [ -f "$UNIT_BACKUP" ]; then
+      # Откат обновления: юнит был до нас — возвращаем файл и прежнее
+      # состояние enabled/disabled, а не отключаем сервис (W-14).
       cp -a "$UNIT_BACKUP" "$UNIT_FILE" >/dev/null 2>&1
+      systemctl daemon-reload >/dev/null 2>&1
+      if [ "$UNIT_WAS_ENABLED" = 1 ]; then
+        systemctl enable fivewords >/dev/null 2>&1
+      else
+        systemctl disable fivewords >/dev/null 2>&1
+      fi
+      say "  · $(L "restored the previous systemd unit" "прежний systemd-юнит восстановлен")"
     else
+      systemctl disable fivewords >/dev/null 2>&1
       rm -f "$UNIT_FILE"
+      systemctl daemon-reload >/dev/null 2>&1
+      say "  · $(L "removed the systemd unit" "systemd-юнит удалён")"
     fi
-    systemctl daemon-reload >/dev/null 2>&1
-    say "  · $(L "removed the systemd unit" "systemd-юнит удалён")"
   fi
 
   if [ "$prev_restored" = 1 ]; then
@@ -1055,6 +1075,14 @@ rollback() {
       systemctl disable --now nginx >/dev/null 2>&1
     fi
     say "  · $(L "removed the nginx site configuration" "конфигурация nginx удалена")"
+  fi
+
+  if [ "$NGINX_RENDERED" = 1 ] && [ -n "$NGINX_BACKUP" ] && [ -f "$NGINX_BACKUP" ]; then
+    cp -a "$NGINX_BACKUP" "$NGINX_SITE" >/dev/null 2>&1
+    if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
+      systemctl reload nginx >/dev/null 2>&1 || true
+    fi
+    say "  · $(L "restored the previous nginx configuration" "восстановлена прежняя конфигурация nginx")"
   fi
 
   if [ "$CERT_CREATED" = 1 ] && command -v certbot >/dev/null 2>&1; then
@@ -1101,6 +1129,10 @@ SQL
   fi
   if [ "$SELF_INSTALLED" = 1 ]; then
     rm -f "$INSTALLED_BIN" >/dev/null 2>&1
+  fi
+  if [ "$SELF_UPDATED" = 1 ] && [ -n "$SELF_BACKUP" ] && [ -f "$SELF_BACKUP" ]; then
+    cp -a "$SELF_BACKUP" "$INSTALLED_BIN" >/dev/null 2>&1
+    say "  · $(L "restored the previous installer copy" "прежняя копия установщика восстановлена")"
   fi
   rmdir "$STATE_DIR" 2>/dev/null
 
@@ -1341,12 +1373,19 @@ install_mariadb() {
     fi
     apt_get_install mariadb-server
   else
-    local setup_script="/tmp/mariadb_repo_setup.$$"
+    # Скрипт вендора скачивается в приватный WORK_DIR (mktemp) и сверяется с
+    # закреплённым SHA-256 до запуска: подмена на стороне r.mariadb.com или
+    # зеркала не даёт root-исполнения (W-16/W-18); при несовпадении — fail-closed.
+    local setup_script actual_sha
+    setup_script="$(mktemp "${WORK_DIR}/mariadb_repo_setup.XXXXXX")"
     info "$(L "Adding the official MariaDB 11.4 repository..." "Подключение официального репозитория MariaDB 11.4...")"
-    curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$setup_script" \
-      https://r.mariadb.com/downloads/mariadb_repo_setup
-    # Официальный скрипт MariaDB: фиксируем его SHA-256 в выводе для прозрачности.
-    info "$(L "mariadb_repo_setup SHA-256: $(sha256sum "$setup_script" | awk '{ print $1 }')" "mariadb_repo_setup SHA-256: $(sha256sum "$setup_script" | awk '{ print $1 }')")"
+    curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$setup_script" "$MARIADB_SETUP_URL"
+    actual_sha="$(sha256sum "$setup_script" | awk '{ print $1 }')"
+    if [ "$actual_sha" != "$MARIADB_SETUP_SHA256" ]; then
+      rm -f "$setup_script"
+      fatal "$(L "mariadb_repo_setup SHA-256 mismatch: expected ${MARIADB_SETUP_SHA256}, got ${actual_sha} — the vendor script changed; update the installer" "SHA-256 mariadb_repo_setup не совпал: ожидался ${MARIADB_SETUP_SHA256}, получен ${actual_sha} — скрипт вендора изменился; обновите установщик")"
+    fi
+    ok "$(L "mariadb_repo_setup verified by SHA-256" "mariadb_repo_setup проверен по SHA-256")"
     bash "$setup_script" --mariadb-server-version=11.4 >/dev/null
     rm -f "$setup_script"
     apt-get -qq update
@@ -1498,7 +1537,7 @@ write_env_file() {
       printf 'HOST=%s\n' "$APP_HOST"
       printf 'PORT=%s\n' "$APP_PORT"
       printf 'APP_LANG=%s\n' "$DEFAULT_LANG"
-      printf 'TRUST_PROXY=true\n'
+      printf 'TRUST_PROXY=loopback\n'
       printf 'DB_HOST=127.0.0.1\n'
       printf 'DB_PORT=3306\n'
       printf 'DB_NAME=%s\n' "$DB_NAME"
@@ -1521,9 +1560,16 @@ write_env_file() {
 
 install_systemd_unit() {
   step "$(L "systemd: fivewords.service" "systemd: fivewords.service")"
-  if [ -f "$UNIT_FILE" ] && [ -z "$UNIT_BACKUP" ]; then
-    cp -a "$UNIT_FILE" "${WORK_DIR}/fivewords.service.bak"
-    UNIT_BACKUP="${WORK_DIR}/fivewords.service.bak"
+  if [ -f "$UNIT_FILE" ]; then
+    if [ -z "$UNIT_BACKUP" ]; then
+      cp -a "$UNIT_FILE" "${WORK_DIR}/fivewords.service.bak"
+      UNIT_BACKUP="${WORK_DIR}/fivewords.service.bak"
+    fi
+    # Запоминаем прежнее состояние автозапуска: rollback обновления вернёт
+    # именно его, а не отключит восстановленный юнит (W-14).
+    if systemctl is-enabled --quiet fivewords 2>/dev/null; then
+      UNIT_WAS_ENABLED=1
+    fi
   fi
   install -m 0644 -o root -g root "$APP_DIR/deploy/fivewords.service" "$UNIT_FILE"
   UNIT_INSTALLED=1
@@ -1591,6 +1637,8 @@ render_nginx_http() {
   cat >"$NGINX_SITE" <<EOF
 # SPDX-License-Identifier: AGPL-3.0-only
 # Сгенерировано установщиком Five Words (deploy/install.sh); ручные правки будут перезаписаны.
+# Зона limit_conn объявляется в http-контексте: этот файл включается в http.
+limit_conn_zone \$binary_remote_addr zone=fivewords_conn:10m;
 server {
     listen 80;
 ${listen6}
@@ -1601,6 +1649,11 @@ ${listen6}
     error_log stderr crit;
 
     client_max_body_size 16k;
+
+    # Потолок одновременных соединений с одного IP: long-poll держит соединение
+    # до 25 с, поэтому флуд ожиданиями ограничен; браузеру и офисному NAT 32 хватает.
+    limit_conn fivewords_conn 32;
+    limit_conn_status 429;
 
     location /.well-known/acme-challenge/ {
         root /var/www/fivewords-acme;
@@ -1680,7 +1733,7 @@ obtain_certificate() {
   if ! certbot "${args[@]}" >/dev/null; then
     fatal "$(L "certbot could not obtain a certificate for ${DOMAIN}; check DNS, ports 80/443 and Let's Encrypt rate limits" "certbot не смог получить сертификат для ${DOMAIN}; проверьте DNS, порты 80/443 и лимиты Let's Encrypt")"
   fi
-  CREATED_CERT=1
+  CERT_CREATED=1
   if [ ! -f "${cert_dir}/fullchain.pem" ] || [ ! -f "${cert_dir}/privkey.pem" ]; then
     fatal "$(L "the certificate did not appear in ${cert_dir}" "сертификат не появился в ${cert_dir}")"
   fi
@@ -1698,6 +1751,8 @@ render_nginx_tls() {
 # SPDX-License-Identifier: AGPL-3.0-only
 # Сгенерировано установщиком Five Words (deploy/install.sh); ручные правки будут перезаписаны.
 # HSTS и остальные security-заголовки отдаёт приложение (server/app.js).
+# Зона limit_conn объявляется в http-контексте: этот файл включается в http.
+limit_conn_zone \$binary_remote_addr zone=fivewords_conn:10m;
 server {
     listen 80;
 ${listen6}
@@ -1712,7 +1767,7 @@ ${listen6}
     }
 
     location / {
-        return 301 https://\$host\$request_uri;
+        return 301 https://${DOMAIN}\$request_uri;
     }
 }
 
@@ -1728,12 +1783,103 @@ ${listen6_tls}
     ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_prefer_server_ciphers off;
+    # Только ECDHE+AEAD для TLS 1.2: без CBC и non-PFS наборов (AES128-SHA и пр.);
+    # у TLS 1.3 свои AEAD-наборы по умолчанию (F-02 black-box проверки).
+    ssl_ciphers 'ECDHE+AESGCM:ECDHE+CHACHA20';
+    ssl_prefer_server_ciphers on;
     ssl_session_timeout 1d;
     ssl_session_cache shared:fivewords_ssl:10m;
     ssl_session_tickets off;
 
     client_max_body_size 16k;
+
+    # Потолок одновременных соединений с одного IP: long-poll держит соединение
+    # до 25 с, поэтому флуд ожиданиями ограничен; браузеру и офисному NAT 32 хватает.
+    limit_conn fivewords_conn 32;
+    limit_conn_status 429;
+
+    # Ошибки самого nginx (битый запрос, длинный URI, тело сверх 16 КБ, TRACE,
+    # limit_conn) отдаём тем же generic JSON, что и приложение, — без HTML-страниц
+    # nginx, с Cache-Control: no-store и security-заголовками (F-03 black-box проверки).
+    error_page 400 @fw_400;
+    error_page 405 @fw_405;
+    error_page 413 @fw_413;
+    error_page 414 /__fw_414;
+    error_page 429 @fw_429;
+
+    location @fw_400 {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        return 400 '{"error":"invalid_request"}';
+    }
+
+    location @fw_405 {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        return 405 '{"error":"invalid_request"}';
+    }
+
+    location @fw_413 {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        return 413 '{"error":"payload_too_large"}';
+    }
+
+    # При 414 (строка запроса длиннее буфера) r->uri ещё пуст: named location
+    # дал бы 500, поэтому внутренний URI-локейшн с internal.
+    location = /__fw_414 {
+        internal;
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        return 414 '{"error":"invalid_request"}';
+    }
+
+    location @fw_429 {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Resource-Policy "same-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        add_header Retry-After "3" always;
+        return 429 '{"error":"rate_limited"}';
+    }
 
     location /.well-known/acme-challenge/ {
         root /var/www/fivewords-acme;
@@ -1764,6 +1910,33 @@ configure_nginx_tls() {
   nginx -t
   systemctl reload nginx
   ok "$(L "nginx: HTTPS for ${DOMAIN}, HTTP → HTTPS, server_tokens off, access_log off, error_log stderr crit" "nginx: HTTPS для ${DOMAIN}, HTTP → HTTPS, server_tokens off, access_log off, error_log stderr crit")"
+}
+
+# При --update сайт nginx остаётся от прошлой версии: перерисовываем его текущим
+# шаблоном, чтобы обновление получало поздние ужесточения (TLS 1.2 только
+# ECDHE+AEAD, JSON-ответы самого nginx, limit_conn). Прежний файл сохраняется
+# в WORK_DIR: rollback() вернёт его при откате, а при отказе nginx — сразу.
+update_nginx_config() {
+  if [ ! -f "$NGINX_SITE" ] || ! command -v nginx >/dev/null 2>&1; then
+    info "$(L "nginx site ${NGINX_SITE} not found (manual installation) — the web server config is left as is" "сайт nginx ${NGINX_SITE} не найден (ручная установка) — конфигурация веб-сервера не меняется")"
+    return 0
+  fi
+  if [ ! -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]; then
+    warn "$(L "certificate for ${DOMAIN} not found — the nginx config is left as is" "сертификат для ${DOMAIN} не найден — конфигурация nginx не меняется")"
+    return 0
+  fi
+  step "$(L "nginx: current config template" "nginx: актуальный шаблон конфигурации")"
+  NGINX_BACKUP="${WORK_DIR}/fivewords.nginx.bak"
+  cp -a "$NGINX_SITE" "$NGINX_BACKUP"
+  NGINX_RENDERED=1
+  render_nginx_tls
+  if ! nginx -t; then
+    cp -a "$NGINX_BACKUP" "$NGINX_SITE"
+    NGINX_RENDERED=0
+    fatal "$(L "nginx rejected the updated configuration — the previous file is back" "nginx не принял обновлённую конфигурацию — прежний файл возвращён")"
+  fi
+  systemctl reload nginx
+  ok "$(L "nginx config is up to date: TLS 1.2 ECDHE-only, nginx JSON errors, limit_conn" "конфиг nginx актуален: TLS 1.2 только ECDHE, JSON-ошибки самого nginx, limit_conn")"
 }
 
 # --- Проверки после установки и состояние ------------------------------------
@@ -1823,6 +1996,22 @@ verify_public() {
     ok "$(L "Bilingual resources are available (locales/en.json, words/en.txt)" "двуязычные ресурсы доступны (locales/en.json, words/en.txt)")"
   else
     fatal "$(L "bilingual resources are not available over HTTPS" "двуязычные ресурсы недоступны по HTTPS")"
+  fi
+
+  # TLS 1.2: только ECDHE+AEAD — non-PFS CBC-набор (AES128-SHA) не должен согласоваться.
+  local tls12 cbc12
+  tls12="$(echo | timeout 10 openssl s_client -connect "${DOMAIN}:443" -servername "${DOMAIN}" \
+    -tls1_2 2>/dev/null || true)"
+  cbc12="$(echo | timeout 10 openssl s_client -connect "${DOMAIN}:443" -servername "${DOMAIN}" \
+    -tls1_2 -cipher AES128-SHA 2>/dev/null || true)"
+  if printf '%s' "$cbc12" | grep -q 'Cipher is AES128-SHA'; then
+    fatal "$(L "TLS 1.2 still accepts the non-PFS CBC cipher AES128-SHA" "TLS 1.2 всё ещё принимает non-PFS CBC-шифр AES128-SHA")"
+  fi
+  if printf '%s' "$tls12" | grep -Eq 'Protocol *: *TLSv1\.2' &&
+    printf '%s' "$tls12" | grep -Eq 'Cipher *: *ECDHE-(ECDSA|RSA)-(AES(128|256)-GCM-SHA(256|384)|CHACHA20-POLY1305)'; then
+    ok "$(L "TLS 1.2: only ECDHE+AEAD suites (AES128-SHA rejected)" "TLS 1.2: только ECDHE+AEAD (AES128-SHA отклонён)")"
+  else
+    fatal "$(L "TLS 1.2 did not negotiate an ECDHE+AEAD suite" "TLS 1.2 не согласовал ECDHE+AEAD-набор")"
   fi
 
   local grants
@@ -1887,12 +2076,48 @@ write_state() {
   ok "$(L "State saved: ${STATE_FILE}" "Состояние сохранено: ${STATE_FILE}")"
 }
 
+# Установщик «закреплён», если его SOURCE_SHA256 — не нулевая заглушка:
+# релизный ассет install.sh несёт SHA-256 архива, а deploy/install.sh внутри
+# архива — заглушку (самоссылка на архив невозможна, см. docs/SELF_HOST §0).
+installer_is_pinned() {
+  local file="$1" line
+  [ -f "$file" ] || return 1
+  # Закреплённый установщик: в объявлении SOURCE_SHA256 — 64 hex-символа архива;
+  # у архивной копии там ссылка на нулевую заглушку (fail-closed).
+  line="$(grep -m1 '^readonly SOURCE_SHA256=' "$file" 2>/dev/null || true)"
+  printf '%s\n' "$line" | grep -Eq '^readonly SOURCE_SHA256="[0-9a-f]{64}"$'
+}
+
 install_self_copy() {
-  if [ -n "$SELF" ] && [ -f "$SELF" ] && [ "$SELF" != "$INSTALLED_BIN" ]; then
+  # При --update из установленной копии ($SELF == $INSTALLED_BIN) сама копия
+  # осталась от прошлой версии: кандидат — установщик из только что
+  # развёрнутого релиза (deploy/install.sh в его архиве).
+  local source="$SELF"
+  if [ "$source" = "$INSTALLED_BIN" ]; then
+    source="${APP_DIR}/deploy/install.sh"
+  fi
+  if [ -n "$source" ] && [ -f "$source" ] && [ "$source" != "$INSTALLED_BIN" ]; then
+    # W-17: копия из релизного архива несёт нулевую заглушку SHA-256 — ею
+    # нельзя заменить закреплённую установленную копию, иначе следующий
+    # --update без --source откажет (fail-closed). Копию обновляет только
+    # закреплённый релизный install.sh; при установке с нуля копия ставится.
+    if [ -f "$INSTALLED_BIN" ] && installer_is_pinned "$INSTALLED_BIN" &&
+      ! installer_is_pinned "$source"; then
+      ok "$(L "Installer copy kept: ${INSTALLED_BIN} stays pinned to its release (the archive copy has no pinned SHA-256)" "Копия установщика сохранена: ${INSTALLED_BIN} остаётся закреплённой за своим релизом (у копии из архива нет закреплённого SHA-256)")"
+      return 0
+    fi
     local existed=0
-    if [ -f "$INSTALLED_BIN" ]; then existed=1; fi
-    install -m 0755 -o root -g root "$SELF" "$INSTALLED_BIN"
-    if [ "$existed" = 0 ]; then SELF_INSTALLED=1; fi
+    if [ -f "$INSTALLED_BIN" ]; then
+      existed=1
+      SELF_BACKUP="${WORK_DIR}/fivewords-install.bak"
+      cp -a "$INSTALLED_BIN" "$SELF_BACKUP"
+    fi
+    install -m 0755 -o root -g root "$source" "$INSTALLED_BIN"
+    if [ "$existed" = 0 ]; then
+      SELF_INSTALLED=1
+    else
+      SELF_UPDATED=1
+    fi
     ok "$(L "Installer copy: ${INSTALLED_BIN} (for --update and --uninstall)" "Копия установщика: ${INSTALLED_BIN} (для --update и --uninstall)")"
   fi
   return 0
@@ -1973,6 +2198,7 @@ run_update() {
   install_systemd_unit
   start_service
   check_local_api
+  update_nginx_config
   verify_public
   write_state
   install_self_copy
@@ -2029,6 +2255,9 @@ run_uninstall() {
       warn "$(L "could not remove the certificate for ${DOMAIN} via certbot" "не удалось удалить сертификат ${DOMAIN} через certbot")"
     fi
   fi
+  # Следы установки в certbot/ACME: deploy-hook продления и каталог проверки (W-11).
+  rm -f /etc/letsencrypt/renewal-hooks/deploy/fivewords-reload-nginx.sh
+  rmdir /var/www/fivewords-acme 2>/dev/null || true
 
   if [ "$drop_choice" = 1 ]; then
     if command -v mariadb >/dev/null 2>&1; then
@@ -2121,7 +2350,7 @@ print_plan() {
       ;;
     uninstall)
       say "  · $(L "Mode: remove the application (domain ${DOMAIN}, database ${DB_NAME})" "Режим: удаление приложения (домен ${DOMAIN}, база ${DB_NAME})")"
-      say "  · $(L "Will be removed: fivewords service and unit, nginx site, certificate ${DOMAIN}, ${ENV_FILE} (shred), ${APP_DIR}, ${INSTALLED_BIN}, user ${APP_USER}" "Будут удалены: служба и юнит fivewords, сайт nginx, сертификат ${DOMAIN}, ${ENV_FILE} (shred), ${APP_DIR}, ${INSTALLED_BIN}, пользователь ${APP_USER}")"
+      say "  · $(L "Will be removed: fivewords service and unit, nginx site, certificate ${DOMAIN}, certbot deploy hook, /var/www/fivewords-acme, ${ENV_FILE} (shred), ${APP_DIR}, ${INSTALLED_BIN}, user ${APP_USER}" "Будут удалены: служба и юнит fivewords, сайт nginx, сертификат ${DOMAIN}, certbot deploy-hook, /var/www/fivewords-acme, ${ENV_FILE} (shred), ${APP_DIR}, ${INSTALLED_BIN}, пользователь ${APP_USER}")"
       if [ "$drop_choice" = 1 ]; then
         say "  · $(L "Database ${DB_NAME} and user ${DB_USER}: will be dropped (--drop-db)" "База ${DB_NAME} и пользователь ${DB_USER}: будут удалены (--drop-db)")"
       else

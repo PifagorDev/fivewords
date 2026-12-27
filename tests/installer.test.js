@@ -199,3 +199,124 @@ test('install.sh: Ubuntu 26.04 ставит MariaDB 11.8 LTS из репозит
   assert.match(source, /MariaDB 11\.8 LTS \(Ubuntu repositories\)/u);
   assert.match(source, /Installing MariaDB 11\.8 LTS from Ubuntu repositories/u);
 });
+
+test('install.sh: nginx-шаблон — TLS только ECDHE+AEAD и JSON-ошибки самого nginx', () => {
+  const source = readFileSync(INSTALLER, 'utf8');
+  assert.match(source, /ssl_protocols TLSv1\.2 TLSv1\.3;/u);
+  assert.match(source, /ssl_ciphers 'ECDHE\+AESGCM:ECDHE\+CHACHA20';/u);
+  assert.match(source, /ssl_prefer_server_ciphers on;/u);
+  assert.equal(source.includes('ssl_prefer_server_ciphers off;'), false);
+  for (const page of [
+    'error_page 400 @fw_400;',
+    'error_page 405 @fw_405;',
+    'error_page 413 @fw_413;',
+    'error_page 414 /__fw_414;',
+    'error_page 429 @fw_429;',
+  ]) {
+    assert.ok(source.includes(page), `нет директивы ${page}`);
+  }
+  // 414 приходит с пустым r->uri: только внутренний URI-локейшн, не named.
+  assert.match(source, /location = \/__fw_414 \{\r?\n {8}internal;/u);
+  assert.equal(source.includes('location @fw_414'), false);
+  assert.match(source, /return 400 '\{"error":"invalid_request"\}';/u);
+  assert.match(source, /return 413 '\{"error":"payload_too_large"\}';/u);
+  assert.match(source, /return 414 '\{"error":"invalid_request"\}';/u);
+  assert.match(source, /return 429 '\{"error":"rate_limited"\}';/u);
+  assert.match(source, /add_header Retry-After "3" always;/u);
+  // Пост-проверка установки: CBC-набор отклонён, ECDHE+AEAD согласуется.
+  assert.match(source, /-tls1_2 -cipher AES128-SHA/u);
+  assert.match(source, /Cipher \*: \*ECDHE-\(ECDSA\|RSA\)-/u);
+});
+
+test('install.sh: --update перерисовывает nginx-шаблон и обновляет копию установщика', () => {
+  const source = readFileSync(INSTALLER, 'utf8');
+  // При --update сайт nginx остаётся от прошлой версии: run_update вызывает
+  // update_nginx_config до verify_public и сохраняет прежний файл для отката.
+  const updateStart = source.indexOf('run_update() {');
+  const updateEnd = source.indexOf('run_uninstall() {');
+  assert.notEqual(updateStart, -1, 'нет run_update');
+  assert.notEqual(updateEnd, -1, 'нет run_uninstall');
+  const updateBody = source.slice(updateStart, updateEnd);
+  assert.match(updateBody, /check_local_api\r?\n {2}update_nginx_config\r?\n {2}verify_public/u);
+  assert.match(source, /^update_nginx_config\(\) \{$/mu);
+  assert.ok(source.includes('NGINX_BACKUP="${WORK_DIR}/fivewords.nginx.bak"'));
+  assert.match(source, /\[ "\$NGINX_RENDERED" = 1 \] && \[ -n "\$NGINX_BACKUP" \]/u);
+  // --update из установленной копии (SELF == INSTALLED_BIN) берёт установщик
+  // из развёрнутого релиза: следующий апдейт идёт уже новым установщиком.
+  assert.ok(source.includes('source="${APP_DIR}/deploy/install.sh"'));
+  assert.match(source, /\[ "\$SELF_UPDATED" = 1 \]/u);
+});
+
+test('install.sh: W-14 — CERT_CREATED без опечатки, откат обновления сохраняет enabled юнита', () => {
+  const source = readFileSync(INSTALLER, 'utf8');
+  // Опечатка CREATED_CERT оставляла флаг сертификата нулём — он не удалялся откатом.
+  assert.equal(source.includes('CREATED_CERT'), false);
+  assert.match(source, /obtain_certificate\(\) \{[\s\S]*?CERT_CREATED=1/u);
+  assert.match(source, /UNIT_WAS_ENABLED=0/u);
+  assert.match(source, /systemctl is-enabled --quiet fivewords/u);
+  const rollbackStart = source.indexOf('rollback() {');
+  const rollbackEnd = source.indexOf('on_error() {');
+  assert.notEqual(rollbackStart, -1, 'нет rollback');
+  assert.notEqual(rollbackEnd, -1, 'нет on_error');
+  const rollbackBody = source.slice(rollbackStart, rollbackEnd);
+  assert.match(rollbackBody, /if \[ "\$CERT_CREATED" = 1 \] && command -v certbot/u);
+  assert.match(rollbackBody, /if \[ "\$UNIT_WAS_ENABLED" = 1 \]; then/u);
+  assert.match(rollbackBody, /restored the previous systemd unit/u);
+});
+
+test('install.sh: W-16/W-18 — mariadb_repo_setup скачивается в WORK_DIR и проверяется по SHA-256', () => {
+  const source = readFileSync(INSTALLER, 'utf8');
+  assert.equal(source.includes('/tmp/mariadb_repo_setup'), false);
+  assert.match(
+    source,
+    /readonly MARIADB_SETUP_URL="https:\/\/r\.mariadb\.com\/downloads\/mariadb_repo_setup"/u,
+  );
+  assert.match(source, /readonly MARIADB_SETUP_SHA256="[0-9a-f]{64}"/u);
+  assert.match(source, /setup_script="\$\(mktemp "\$\{WORK_DIR\}\/mariadb_repo_setup\.XXXXXX"\)"/u);
+  const start = source.indexOf('install_mariadb() {');
+  const end = source.indexOf('install_systemd_unit() {');
+  assert.notEqual(start, -1, 'нет install_mariadb');
+  assert.notEqual(end, -1, 'нет install_systemd_unit');
+  const body = source.slice(start, end);
+  assert.match(body, /if \[ "\$actual_sha" != "\$MARIADB_SETUP_SHA256" \]; then/u);
+  // Сверка SHA-256 идёт до запуска скрипта от root.
+  assert.ok(body.indexOf('MARIADB_SETUP_SHA256') < body.indexOf('bash "$setup_script"'));
+});
+
+test('install.sh: W-15 — редирект HTTP → HTTPS строится из домена, а не из Host', () => {
+  const source = readFileSync(INSTALLER, 'utf8');
+  assert.equal(source.includes('https://$host$request_uri'), false);
+  assert.equal(source.includes('return 301 https://${DOMAIN}\\$request_uri;'), true);
+});
+
+test('install.sh: W-17 — закреплённая копия установщика не заменяется копией из архива', () => {
+  const source = readFileSync(INSTALLER, 'utf8');
+  assert.match(source, /^installer_is_pinned\(\) \{$/mu);
+  // Закреплённость определяется по значению объявления: 64 hex-символа SHA-256
+  // архива против ссылки на нулевую заглушку в архивной копии.
+  assert.match(source, /^readonly SOURCE_SHA256="\$\{SOURCE_SHA256_PLACEHOLDER\}"$/mu);
+  assert.match(source, /line="\$\(grep -m1 '\^readonly SOURCE_SHA256=' "\$file"/u);
+  assert.match(source, /\^readonly SOURCE_SHA256="\[0-9a-f\]\{64\}"\$/u);
+  const start = source.indexOf('install_self_copy() {');
+  const end = source.indexOf('run_install() {');
+  assert.notEqual(start, -1, 'нет install_self_copy');
+  assert.notEqual(end, -1, 'нет run_install');
+  const body = source.slice(start, end);
+  assert.match(body, /installer_is_pinned "\$INSTALLED_BIN"/u);
+  assert.match(body, /! installer_is_pinned "\$source"/u);
+  assert.match(body, /stays pinned to its release/u);
+});
+
+test('install.sh: W-11 — --uninstall убирает certbot deploy-hook и ACME-каталог', () => {
+  const source = readFileSync(INSTALLER, 'utf8');
+  const start = source.indexOf('run_uninstall() {');
+  const end = source.indexOf('print_plan() {');
+  assert.notEqual(start, -1, 'нет run_uninstall');
+  assert.notEqual(end, -1, 'нет print_plan');
+  const body = source.slice(start, end);
+  assert.match(
+    body,
+    /rm -f \/etc\/letsencrypt\/renewal-hooks\/deploy\/fivewords-reload-nginx\.sh/u,
+  );
+  assert.match(body, /rmdir \/var\/www\/fivewords-acme/u);
+});

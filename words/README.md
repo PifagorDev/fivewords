@@ -1,6 +1,6 @@
 # Word lists
 
-English · [Русский](README.ru.md)
+<img src="../docs/flags/en.svg" width="18" height="12" alt=""> **English** <img src="../docs/flags/ru.svg" width="18" height="12" alt=""> [Русский](README.ru.md)
 
 - `ru.txt` — exactly 7776 Russian nouns in their base form, lowercase, no ё. Frozen as v1 (04.12.2026); changes only by a separate decision.
 - `en.txt` — exactly 7776 English words, lowercase, `a–z`. Frozen as v1 (13.12.2026); the list was reviewed by the project author personally, no independent native-speaker proofreading was done — a deliberate exception.

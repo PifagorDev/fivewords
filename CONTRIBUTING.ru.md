@@ -1,6 +1,6 @@
 # Как участвовать в проекте
 
-[English](CONTRIBUTING.md) · **Русский**
+<img src="docs/flags/en.svg" width="18" height="12" alt=""> [English](CONTRIBUTING.md) <img src="docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 Спасибо за интерес. Проект открыт по `AGPL-3.0-only`; участвовать можно кодом, тестами, документацией, переводами и сообщениями об ошибках.
 

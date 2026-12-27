@@ -22,7 +22,7 @@ async function expectNoCyrillic(page, selector = 'body') {
 test('английский интерфейс по умолчанию при языке браузера en-US', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.locator('#v-home h1')).toHaveText('Send a secret in five words');
+  await expect(page.locator('#home-notes h1')).toHaveText('Send a secret in five words');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page).toHaveTitle('Five Words — a secret without a link');
   await expect(page.locator('[data-lang-switch="en"]')).toHaveAttribute('aria-pressed', 'true');
@@ -79,11 +79,11 @@ test('переключение на русский сохраняется пос
   await page.goto('/');
   await page.click('[data-lang-switch="ru"]');
 
-  await expect(page.locator('#v-home h1')).toHaveText('Передай секрет одной фразой');
+  await expect(page.locator('#home-notes h1')).toHaveText('Передай секрет пятью словами');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
 
   await page.reload();
-  await expect(page.locator('#v-home h1')).toHaveText('Передай секрет одной фразой');
+  await expect(page.locator('#home-notes h1')).toHaveText('Передай секрет пятью словами');
   await expect(page.locator('[data-lang-switch="ru"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -95,7 +95,7 @@ test('смена языка не стирает введённый текст', 
   await page.fill('#txt', 'hello secret');
   await page.click('[data-lang-switch="ru"]');
 
-  await expect(page.locator('#v-send h2')).toHaveText('Что передать?');
+  await expect(page.locator('#v-send h1')).toHaveText('Что передать?');
   await expect(page.locator('#txt')).toHaveValue('hello secret');
 });
 
@@ -109,6 +109,33 @@ test('страница about.html переводится и переключае
   await expect(page.locator('#about-content h1')).toHaveText('Как это устроено');
 });
 
+test('страница 404 переведена на английский', async ({ page }) => {
+  const response = await page.goto('/missing-page');
+  expect(response?.status()).toBe(404);
+  await expect(page.locator('h1')).toHaveText('Page not found');
+  await expectNoCyrillic(page);
+});
+
+test('у about.html и offline.html есть своё meta description', async ({ page }) => {
+  await page.goto('/about.html');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    "How Five Words works: encryption in your browser, what the server stores and doesn't, and device support.",
+  );
+  await page.click('[data-lang-switch="ru"]');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    /Как устроены «Пять слов»/u,
+  );
+
+  // Язык остался русским после переключения на about.html.
+  await page.goto('/offline.html');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    /Офлайн-страница «Пять слов»/u,
+  );
+});
+
 test('шторка «Как это устроено» открывается на английском', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#to-send')).toBeEnabled({ timeout: 20_000 });
@@ -116,9 +143,8 @@ test('шторка «Как это устроено» открывается н�
   await page.click('.foot [data-about]');
   await expect(page.locator('#about-sheet')).toBeVisible();
   await expect(page.locator('#about-sheet-title')).toHaveText('How it works');
-  await expect(page.locator('#about-sheet [data-sheet-content] h3').first()).toHaveText(
-    'What the server stores',
-  );
+  await expect(page.locator('#about-sheet [data-sheet-content] h3').first()).toHaveText('Note');
+  await expect(page.locator('#about-sheet [data-sheet-content]')).toContainText('Dialogue');
   await expectNoCyrillic(page, '#about-sheet');
 });
 
@@ -156,7 +182,7 @@ test('английские слова создаются автоматичес�
     await inputs.nth(index).fill(words[index]);
   }
 
-  await expect(page.locator('#hint')).toHaveText('English words detected.');
+  await expect(page.locator('#hint')).toHaveText('English words detected');
   await expect(page.locator('#open')).toBeEnabled({ timeout: 10_000 });
   await page.click('#open');
   await expect(page.locator('#v-opened')).toBeVisible({ timeout: 30_000 });
@@ -168,7 +194,7 @@ test('переключение интерфейса автоматически �
   await expect(page.locator('#to-send')).toBeEnabled({ timeout: 20_000 });
 
   await page.click('[data-lang-switch="ru"]');
-  await expect(page.locator('#v-home h1')).toHaveText('Передай секрет одной фразой');
+  await expect(page.locator('#home-notes h1')).toHaveText('Передай секрет пятью словами');
   await page.click('#to-send');
 
   await expect(page.locator('[data-word-lang]')).toHaveCount(0);
@@ -182,10 +208,10 @@ test('переключение интерфейса автоматически �
 
   // Английский интерфейс получателя при русских словах.
   await page.click('[data-lang-switch="en"]');
-  await expect(page.locator('#v-sealed h2')).toHaveText('Done. Share these words');
+  await expect(page.locator('#v-sealed h1')).toHaveText('Done. Pass these words on');
 
   await page.goto('/');
-  await expect(page.locator('#v-home h1')).toHaveText('Send a secret in five words');
+  await expect(page.locator('#home-notes h1')).toHaveText('Send a secret in five words');
   await expect(page.locator('#to-recv')).toBeEnabled({ timeout: 20_000 });
   await page.click('#to-recv');
 
@@ -194,7 +220,7 @@ test('переключение интерфейса автоматически �
     await inputs.nth(index).fill(words[index]);
   }
 
-  await expect(page.locator('#hint')).toHaveText('Russian words detected.');
+  await expect(page.locator('#hint')).toHaveText('Russian words detected');
   await expect(page.locator('#open')).toBeEnabled({ timeout: 10_000 });
   await page.click('#open');
   await expect(page.locator('#v-opened')).toBeVisible({ timeout: 30_000 });
@@ -222,7 +248,7 @@ test('смешанные слова дают понятную ошибку, а �
   }
 
   await expect(page.locator('#hint')).toHaveText(
-    'The words are in different languages. Use one list: Russian or English.',
+    'The words are in different languages. Stick to one list: Russian or English.',
   );
   await expect(page.locator('#open')).toBeDisabled();
 });
@@ -241,10 +267,10 @@ test('PWA отдаёт оболочку и локали офлайн', async ({ 
   await context.setOffline(true);
   try {
     await page.reload();
-    await expect(page.locator('#v-home h1')).toHaveText('Send a secret in five words');
+    await expect(page.locator('#home-notes h1')).toHaveText('Send a secret in five words');
 
     await page.click('[data-lang-switch="ru"]');
-    await expect(page.locator('#v-home h1')).toHaveText('Передай секрет одной фразой');
+    await expect(page.locator('#home-notes h1')).toHaveText('Передай секрет пятью словами');
   } finally {
     await context.setOffline(false);
   }

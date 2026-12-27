@@ -34,6 +34,11 @@ test('отправка и получение секрета без ошибок 
   await page.click('#to-send');
   await page.fill('#txt', SECRET_TEXT);
   await page.click('#seal');
+  await expect(page.locator('#v-wait')).toHaveAttribute('data-art', 'note');
+  await expect(page.locator('#v-wait .wait-svg--note')).toBeVisible();
+  await expect(page.locator('#v-wait .wait-svg--room')).toBeHidden();
+  const noteArt = await page.locator('#v-wait .wait-art').boundingBox();
+  expect(Math.round(noteArt?.height ?? -1)).toBe(128);
   await expect(page.locator('#v-sealed')).toBeVisible({ timeout: 30_000 });
 
   const words = await page.locator('#words .w').allTextContents();
@@ -54,6 +59,8 @@ test('отправка и получение секрета без ошибок 
 
   await expect(page.locator('#open')).toBeEnabled({ timeout: 10_000 });
   await page.click('#open');
+  await expect(page.locator('#v-wait')).toHaveAttribute('data-art', 'note');
+  await expect(page.locator('#v-wait .wait-svg--note')).toBeVisible();
   await expect(page.locator('#v-opened')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#out')).toHaveText(SECRET_TEXT);
 
@@ -88,7 +95,7 @@ test('отправка и получение секрета без ошибок 
   expect(swState).toBe('activated');
 
   const apiCached = await page.evaluate(async () => {
-    const cache = await caches.open('fivewords-shell-v15');
+    const cache = await caches.open('fivewords-shell-v36');
     const requests = await cache.keys();
     return requests.some((request) => new URL(request.url).pathname.startsWith('/api/'));
   });
@@ -175,7 +182,7 @@ test('язык слов следует за интерфейсом и откры
   await expect(page.locator('#to-send')).toBeEnabled({ timeout: 20_000 });
 
   await page.click('[data-lang-switch="en"]');
-  await expect(page.locator('#v-home h1')).toHaveText('Send a secret in five words');
+  await expect(page.locator('#home-notes h1')).toHaveText('Send a secret in five words');
   await page.click('#to-send');
 
   await expect(page.locator('[data-word-lang]')).toHaveCount(0);
@@ -189,10 +196,10 @@ test('язык слов следует за интерфейсом и откры
 
   // Возвращаем русский интерфейс: созданные слова уже не меняются.
   await page.click('[data-lang-switch="ru"]');
-  await expect(page.locator('#v-sealed h2')).toHaveText('Готово. Передай эти слова');
+  await expect(page.locator('#v-sealed h1')).toHaveText('Готово. Передай эти слова');
 
   await page.goto('/');
-  await expect(page.locator('#v-home h1')).toHaveText('Передай секрет одной фразой');
+  await expect(page.locator('#home-notes h1')).toHaveText('Передай секрет пятью словами');
   await expect(page.locator('#to-recv')).toBeEnabled({ timeout: 20_000 });
   await page.click('#to-recv');
 
@@ -201,9 +208,137 @@ test('язык слов следует за интерфейсом и откры
     await inputs.nth(index).fill(words[index]);
   }
 
-  await expect(page.locator('#hint')).toHaveText('Определён английский список слов.');
+  await expect(page.locator('#hint')).toHaveText('Определён английский список слов');
   await expect(page.locator('#open')).toBeEnabled({ timeout: 10_000 });
   await page.click('#open');
   await expect(page.locator('#v-opened')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#out')).toHaveText('english in russian ui');
+});
+
+test('двойной клик «Запечатать» создаёт одну записку', async ({ page }) => {
+  let creates = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/secrets') {
+      creates += 1;
+    }
+  });
+
+  await page.goto('/');
+  await expect(page.locator('#to-send')).toBeEnabled({ timeout: 20_000 });
+  await page.click('#to-send');
+  await page.fill('#txt', SECRET_TEXT);
+  await page.evaluate(() => {
+    const button = document.getElementById('seal');
+    button.click();
+    button.click();
+  });
+  await expect(page.locator('#v-sealed')).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(500);
+  expect(creates).toBe(1);
+});
+
+test('двойной клик «Открыть» тратит записку один раз и показывает сообщение', async ({ page }) => {
+  let opens = 0;
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === 'POST' && /^\/api\/v1\/secrets\/[^/]+\/open$/u.test(path)) {
+      opens += 1;
+    }
+  });
+
+  await page.goto('/');
+  await expect(page.locator('#to-send')).toBeEnabled({ timeout: 20_000 });
+  await page.click('#to-send');
+  await page.fill('#txt', SECRET_TEXT);
+  await page.click('#seal');
+  await expect(page.locator('#v-sealed')).toBeVisible({ timeout: 30_000 });
+  const words = await page.locator('#words .w').allTextContents();
+
+  await page.click('#again');
+  await page.click('#v-send [data-go="v-home"]');
+  await page.click('#to-recv');
+  await page.waitForTimeout(1000);
+  await page.evaluate((wordList) => {
+    const inputs = [...document.querySelectorAll('#slots input')];
+    wordList.forEach((word, index) => {
+      inputs[index].value = word;
+      inputs[index].dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }, words);
+
+  await expect(page.locator('#open')).toBeEnabled({ timeout: 10_000 });
+  await page.evaluate(() => {
+    const button = document.getElementById('open');
+    button.click();
+    button.click();
+  });
+  await expect(page.locator('#v-opened')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#out')).toHaveText(SECRET_TEXT);
+  await page.waitForTimeout(500);
+  expect(opens).toBe(1);
+  await expect(page.locator('#v-nf')).toBeHidden();
+});
+
+test('слова не из списка: подсказка объясняет ошибку и ставит aria-invalid', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#to-recv')).toBeEnabled({ timeout: 20_000 });
+  await page.click('#to-recv');
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => {
+    const inputs = [...document.querySelectorAll('#slots input')];
+    for (const input of inputs) {
+      input.value = 'абракадабра';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+
+  await expect(page.locator('#hint')).toHaveText('Проверь слова: одно или несколько не из списка.');
+  await expect(page.locator('#hint')).toHaveClass(/bad/u);
+  await expect(page.locator('#open')).toBeDisabled();
+  await expect(page.locator('#slots input[aria-invalid="true"]')).toHaveCount(5);
+});
+
+test('доступные имена кнопок языка и ссылки релиза содержат видимый текст', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#to-send')).toBeEnabled({ timeout: 20_000 });
+  await expect(page.locator('[data-lang-switch="ru"]')).toHaveAttribute('aria-label', /RU/u);
+  await expect(page.locator('[data-lang-switch="en"]')).toHaveAttribute('aria-label', /EN/u);
+  await expect(page.locator('a.ver')).toHaveAttribute('aria-label', /v2\.0\.0/u);
+
+  await page.goto('/about.html');
+  await expect(page.locator('[data-lang-switch="ru"]')).toHaveAttribute('aria-label', /RU/u);
+  await expect(page.locator('a.ver')).toHaveAttribute('aria-label', /v2\.0\.0/u);
+});
+
+test('неизвестный адрес отдаёт HTML-страницу 404 со ссылкой на главную', async ({ page }) => {
+  const response = await page.goto('/nope');
+  expect(response?.status()).toBe(404);
+  await expect(page.locator('h1')).toHaveText('Страница не найдена');
+  await page.click('a.btn[href="/"]');
+  await expect(page.locator('#v-home')).toBeVisible({ timeout: 20_000 });
+});
+
+test('офлайн: about.html открывается из кэша, неизвестный адрес — «Нужен интернет»', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('#to-send')).toBeEnabled({ timeout: 20_000 });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {
+    timeout: 15_000,
+  });
+
+  await context.setOffline(true);
+  try {
+    await page.goto('/about.html');
+    await expect(page.locator('#about-content h1')).toHaveText('Как это устроено');
+
+    await page.goto('/nope');
+    await expect(page.locator('h1')).toHaveText('Нужен интернет');
+  } finally {
+    await context.setOffline(false);
+  }
 });

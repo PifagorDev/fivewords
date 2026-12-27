@@ -1,8 +1,8 @@
 # Architecture
 
-English · [Русский](ARCHITECTURE.ru.md)
+<img src="flags/en.svg" width="18" height="12" alt=""> **English** <img src="flags/ru.svg" width="18" height="12" alt=""> [Русский](ARCHITECTURE.ru.md)
 
-Date: 11.12.2026; updated 14.12.2026. Version: v1 (RU/EN). This document describes how the service is built and where the trust boundaries are. Threat model — `docs/THREAT_MODEL.md`, installation — `docs/SELF_HOST.md`, privacy — `PRIVACY.md`.
+Date: 11.12.2026; updated 23.12.2026. Version: v1 (RU/EN) and the Dialogue mode (v2.0.0). This document describes how the service is built and where the trust boundaries are. Threat model — `docs/THREAT_MODEL.md`, installation — `docs/SELF_HOST.md`, privacy — `PRIVACY.md`.
 
 ## 1. Overview
 
@@ -41,13 +41,16 @@ Sender's browser                             Recipient's browser
 | `web/index.html` | All screens and sheets; SVG icon sprite |
 | `web/js/app.js` | Screen state, transitions, form handling, TTL, "Last sent" |
 | `web/js/api.js` | `fetch` to `/api/v1`, error handling without leaking details |
-| `web/js/crypto-worker.js` | Web Worker: Argon2id, KDF, encryption and decryption; prepared-key cache |
+| `web/js/crypto-worker.js` | Web Worker: Argon2id, KDF, encryption and decryption; prepared-key cache; room operations (`room-create`, `room-join`, `room-seal`, `room-open`, `room-wipe`) |
 | `web/js/worker-client.js` | Messaging with the worker, timeouts and errors |
-| `web/js/storage.js` | `localStorage`: address, revoke token, `expiresAt`; words and text are not stored |
+| `web/js/room.js` | Dialogue room flows: creating and joining by words, the long-poll loop with `AbortController`, statuses, timer, closing, return to the room |
+| `web/js/room-crypto.js` | Room cryptography: KDF subkeys 3/4/5/6, per-message keys, AD `FWROOM01`, frame v2, `RoomCryptoError` |
+| `web/js/slots.js` | Shared five word slots for the note and the room join: paste spreading, word list check, Backspace |
+| `web/js/storage.js` | `localStorage`: address, revoke token, `expiresAt`; room session `fivewords-room-v1` (address, token, role, expiry and, for a full room only, the room key until the end of its hour); words and text are not stored |
 | `web/js/device-check.js` | Critical feature check and tiny WASM; "not supported" / "not enough memory" screens |
 | `web/js/sheet.js`, `about-sheet.js`, `donate-sheet.js` | Shared sheet: focus trap, Esc, `inert`, focus restore |
 | `web/js/clipboard.js`, `toast.js` | Clipboard with fallback and unobtrusive messages |
-| `web/js/protocol.js` | Shared protocol constants for browser and server |
+| `web/js/protocol.js` | Shared protocol constants for browser and server (notes and `ROOM_*` for the room) |
 | `web/sw.js`, `web/manifest.webmanifest` | PWA: shell cache, cache version, installation |
 
 Cryptography runs only in the browser. The server never sees the words or the master key, the address is not tied to the text in the clear, and the server cannot decrypt the blob.
@@ -57,13 +60,16 @@ Cryptography runs only in the browser. The server never sees the words or the ma
 | Module | Role |
 | --- | --- |
 | `server/main.js` | Entry point: `.env`, config, DB pool, app assembly, graceful shutdown |
-| `server/app.js` | Fastify: strict CSP, security headers, `Cache-Control: no-store` for the API, request logs off, 8 KB body limit |
-| `server/config.js` | Env validation: `APP_LANG=ru\|en` (default interface language), `SERVER_SECRET` exactly 43 base64url chars, DB password |
+| `server/app.js` | Fastify: strict CSP, security headers, `Cache-Control: no-store` for the API, request logs off, 8 KB body limit, strict JSON types (no Ajv type coercion), generic errors for router and HTTP-parser errors |
+| `server/config.js` | Env validation: `APP_LANG=ru\|en` (default interface language), `SERVER_SECRET` exactly 43 base64url chars, DB password, `MAX_ROOMS` (1..100000, default 5000), `MAX_ROOM_WAITERS` (1..100000, default 300), `TRUST_PROXY` (false, true or a list of trusted proxy subnets) |
+| `server/client-ip.js` | Client IP key for limits: IPv4 as is, IPv6 grouped by the /64 prefix, IPv4-mapped IPv6 as IPv4 (rate limits, room cap, wait caps) |
 | `server/db.js` | `mysql2` pool, parameters from env |
 | `server/secret-store.js` | Create, one-time open, status, delete; transactions and `SELECT … FOR UPDATE` |
 | `server/fake-blob.js` | Deterministic fake blob for missing and already-read addresses |
-| `server/rate-limit.js` | Per-IP and per-operation token bucket: create 10/min, open 30/min, status/delete 60/min |
+| `server/room-registry.js` | Dialogue rooms in RAM: state machine, one blob, turns, events by snapshot diff, long-poll, presence grace, `MAX_ROOMS` with eviction of the oldest room without waiters, per-IP cap (/64 for IPv6), ghost reaper, wait caps (per IP and `MAX_ROOM_WAITERS`), sweep |
+| `server/rate-limit.js` | Per-IP (IPv6 by /64) and per-operation token bucket with LRU pruning: create 10/min, open 30/min, status/delete 60/min, `room_*` kinds |
 | `server/routes/secrets.js` | Schema validation and `/api/v1/secrets` routes |
+| `server/routes/rooms.js` | Schema validation and `/api/v1/rooms` routes |
 | `server/static.js` | Serving `web/` and `words/{ru,en}.txt`, path traversal protection, MIME and `Cache-Control` |
 
 Key API responses:
@@ -141,6 +147,7 @@ On a network error during creation the client checks `status` with the token fir
 | Network | TLS traffic | The provider sees that a connection happened; the content is protected by TLS |
 | Application server | Address, blob, token hash, metadata, IP in RAM for rate limits | Server operator |
 | MariaDB | Same as the server, plus transaction logs | Server operator |
+| Server RAM (rooms) | Room address, token hashes, presence and timings, the current blob; nothing is written to disk or to MariaDB | Server operator (RAM only; vanishes on restart) |
 | nginx | TLS, routing; access logs off | Operator sees crit errors only |
 
 The server **does not see**: plaintext, the words, the master key, the encryption key or the revoke token. It sees the address (not tied to the text), the size (always 4137), the expiry, the fact of reading and the operation times.
@@ -187,7 +194,23 @@ A self-host operator controls the code and metadata, but without the words canno
 - The `install.sh` installer installs both languages in one command; `--lang` is replaced by `--default-lang`.
 - The RU/EN switcher is available in the header at any time.
 
-## 9. References
+## 9. Dialogue room (v2.0.0)
+
+**Storage.** A room lives only in the memory of the Fastify process (`server/room-registry.js`, a `Map` keyed by the 32-byte room address); MariaDB, its schema and grants are not involved, and a service restart or update ends active rooms. The limit is `MAX_ROOMS` (default 5000): when the pool is full the registry evicts the oldest room without active waiters and answers `503` only if every room has one; the soft cap is 20 rooms per IP. IP keys (`server/client-ip.js`) group IPv6 addresses by the /64 prefix, and an IPv4-mapped IPv6 address counts as IPv4. A sweep runs every 30 seconds and closes expired rooms and ghosts — a room without a single message (`waiting`, or `ready` with `seq = 0`) and without waiters — after 10 minutes.
+
+**State machine.** `waiting` → `ready` → `holding` → `ready`… The server keeps at most one encrypted blob: `POST /rooms/:address/fetch` hands it to the recipient, deletes it, marks it delivered and passes the turn in one step, so there is no deadlock — the turn moves on `fetch` even if the recipient then closes the tab. `ack` marks the message read (idempotent): a well-formed request always answers `204` — `seq` outside `1…4294967295` is `400 invalid_request`, and a `seq` that does not match the pending message is a silent no-op (a repeated or late `ack` never changes state). `fetch` is atomic: if the response is lost after the server has processed it, the blob is already gone and the turn is passed — the recipient will not see that message, and the sender stays at «Delivered»; `ack` is retried by the client up to four times and repeated on the next snapshot if the message was shown but not yet marked read (a lost `ack` with the tab closed before the next snapshot leaves the sender at «Delivered»). Either participant may close the room (`close`, always `204`); the other receives `room_closed`. Closing discards a pending blob that the recipient has not fetched yet: the other side receives `room_closed` without the message (the server holds at most one blob, and closing means ending the dialogue now). The lifetime is exactly one hour (`ROOM_TTL_HOURS = 1`). A `wait` that is active at the moment of closing receives `{state:"gone", closed, events:["room_closed"]}` (or `room_expired`), while any later `wait` or `status` for the same token answers only `{state:"gone"}`: the room is deleted on close, and the reason is not stored after that.
+
+**Cryptography.** The same Argon2id (64 MiB, 3) → `crypto_kdf_derive_from_key` (`SCHEST01`) chain; KDF subkeys: 3 — room address (32 bytes), 4/5 — key bases of the two directions, 6 — proof of knowing the words. Every message key is derived on the fly: `subkey_id = (base << 32) + seq`, where `base` is 4 or 5 and `seq` is the turn number. The server stores `SHA-256(proof)` at creation and compares it in constant time at `join`, so without the words one cannot enter the room even knowing the address. Associated data is `FWROOM01` (8 bytes) + address (32) + direction (1) + seq (4, big-endian); swapping, reordering, reflecting or replaying blobs breaks decryption. The message frame is v2: `[0x02][kind][length uint16 BE][text]`, where `kind` is 0 (text) or 1 (code) and is encrypted inside; 4 + 4000 = 4004 ≤ 4096, the blob is still 4137 bytes.
+
+**Sessions and reload.** Creator and guest receive random 32-byte tokens in request bodies; the server keeps only their SHA-256. `localStorage` holds the session `fivewords-room-v1` with the room address, token, role and expiry; the words are never stored. As soon as the room is full (the guest has joined), the same entry also keeps the room key — the 32-byte `master` in base64url — only for this room and only until the end of its hour; it is deleted when the room is closed or expires, when `status` reports `gone`, and with the "Forget room" button (while the creator is still waiting for the guest, no key is stored: the words are shown once). The master lives in the worker memory and is wiped on leaving, closing or expiry. A return to the room imports the stored key into the worker (`room-restore`) and `status` by token restores the participant's slot, so the words are not needed again; a stored session without a key, an expired one or a `gone` answer is dropped quietly. The words are a one-time invitation: after the guest's `join` the server rejects any further `join` for the room. One device keeps one room: the `fivewords-room-v1` record is single, so entering another room replaces it (the previous room is then lost on this device: the words are a one-time invitation, and after the guest's `join` the server rejects any further `join`).
+
+**Long-poll and presence.** `POST /rooms/:address/wait` holds up to 25 seconds (inside the existing nginx `proxy_read_timeout 30s`) and returns a full snapshot and events (`peer_joined`, `peer_left`, `message_waiting`, `message_delivered`, `message_read`, `room_closed`, `room_expired`); a `204` timeout is followed by a `status` check, so an event between two long-polls is not lost. The registry also remembers the last snapshot known to each participant (`sent`): on the next `wait` events that happened while the participant was not waiting are returned at once (for example, `message_delivered` and `message_read` if the recipient fetched and acknowledged the message between two long-polls), and a guest receives a message sent before their first `wait`. Presence is a boolean with a grace window of about 35 seconds (`PRESENCE_GRACE_MS`); notifications happen only when the status changes (otherwise every new `wait` would wake the peer's `wait` in a loop), and a dropped connection sends `peer_left` at once. Simultaneous waits are capped: 16 per IP (/64 for IPv6) and `MAX_ROOM_WAITERS` (default 300) in total; above them `wait` answers `429` with `Retry-After: 3` and the client backs off. The snapshot contains no blob and no message kind. One tab per role leads the wait: the page takes an exclusive Web Locks lock (`fivewords-room-lock-v1:<address>:<role>`), a second tab of the same browser with the same role shows the «Комната открыта в другой вкладке» / "The room is open in another tab" screen (`#v-room-busy`) without sending any long-poll, and it takes over automatically when the first tab is closed (the browser releases the lock). If a `wait` is replaced by a newer wait of the same participant anyway (a browser without Web Locks), the registry marks the replaced response `replaced: true` and the client pauses 3–4 seconds before the next `wait` (no ping-pong: previously two tabs produced ~120 requests in 1.5 s and hit the `room_wait` limit).
+
+**API.** `POST /api/v1/rooms` (`{address, verifierHash}` → `201 {token, expiresAt, serverTime}`; `409`, `503`), `/join` (`{proof}`), `/status` (`{token}`), `/wait`, `/send` (`{token, blob}` → `409` on a wrong turn), `/fetch` (4137-byte octets or `204`), `/ack`, `/close`. Strict schemas without type coercion (a one-element array or a string instead of an integer is `400 invalid_request`), canonical base64url, `Cache-Control: no-store`, generic errors; rate limits `room_create` 10/min, `room_join` 30/min, `room_status` 60/min, `room_wait` 120/min, `room_send` 30/min, `room_fetch`/`room_ack`/`room_close` 60/min.
+
+**Load.** A room in RAM is about 0.5–1 KB; a blob adds 4.2 KB only while it sits on the server; a waiting request is about 0.5–1 KB plus a socket. 5000 rooms ≈ 5–10 MB (≤ ~30 MB with blobs); rooms make no database queries. In idle a waiting client sends about 2.4 requests per minute (≈ 40 req/s for 1000 waiting clients). The narrowest place is nginx `worker_connections 768`: a proxied long-poll takes two connections, about 380 simultaneous waits per worker; Caddy in Docker has no such nginx limit. Details — `docs/SELF_HOST.md` and `docs/DOCKER.md` (section "Load and scaling").
+
+## 10. References
 
 - `docs/THREAT_MODEL.md` — threat model and residual risks.
 - `docs/SELF_HOST.md` — manual installation and the beta checklist.

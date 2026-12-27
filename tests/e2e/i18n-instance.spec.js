@@ -12,7 +12,7 @@ test('браузер с неподдерживаемым языком получ
   await page.goto('/');
 
   await expect(page.locator('html')).toHaveAttribute('data-default-lang', 'ru');
-  await expect(page.locator('#v-home h1')).toHaveText('Передай секрет одной фразой');
+  await expect(page.locator('#home-notes h1')).toHaveText('Передай секрет пятью словами');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page.locator('[data-lang-switch="ru"]')).toHaveAttribute('aria-pressed', 'true');
 });

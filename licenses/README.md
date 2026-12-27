@@ -1,6 +1,6 @@
 # Third-party component licences
 
-English · [Русский](README.ru.md)
+<img src="../docs/flags/en.svg" width="18" height="12" alt=""> **English** <img src="../docs/flags/ru.svg" width="18" height="12" alt=""> [Русский](README.ru.md)
 
 Full licence texts for the main third-party components for release artifacts are collected here. The summary table is in [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
 

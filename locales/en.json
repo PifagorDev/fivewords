@@ -1,12 +1,17 @@
 {
   "meta": {
     "title": "Five Words — a secret without a link",
-    "description": "A secret without a link: five words instead of a URL. Encrypted in your browser; the message disappears after it's read.",
+    "description": "A secret without a link: five words instead of a URL. Encrypted in your browser; the message disappears once it's read.",
     "aboutTitle": "How it works — Five Words",
-    "offlineTitle": "You're offline — Five Words"
+    "aboutDescription": "How Five Words works: encryption in your browser, what the server stores and doesn't, and device support.",
+    "offlineTitle": "You're offline — Five Words",
+    "offlineDescription": "The Five Words offline page: connect to the internet to send or receive a secret.",
+    "notFoundTitle": "Page not found — Five Words"
   },
   "language": {
-    "label": "Language"
+    "label": "Language",
+    "ru": "RU — Russian",
+    "en": "EN — English"
   },
   "brand": {
     "name": "Five Words",
@@ -18,16 +23,21 @@
   },
   "home": {
     "title": "Send a secret in five words",
-    "subtitle": "Paste your text, get five words, and share them with the recipient. No accounts, no links.",
+    "subtitle": "Paste your text, get five words and pass them to the recipient. No accounts, no links.",
     "send": "Send",
     "receive": "Receive",
-    "last": "Last sent message",
+    "last": "Last sent",
     "install": "Install app",
-    "note": "The recipient enters these words on this same site. Encryption happens on your device; the server only sees unreadable encrypted data."
+    "note": "The recipient enters these words on this same site. Encryption happens on your device, and the server only sees unreadable data.",
+    "mode": {
+      "label": "Mode",
+      "notes": "Note",
+      "room": "Dialogue"
+    }
   },
   "send": {
     "title": "What are you sending?",
-    "placeholder": "Paste a link, a password, or any text you want to send",
+    "placeholder": "Paste a link, a password, or any text you need to send",
     "textAria": "Text",
     "ttlLabel": "Expires in",
     "counter": "{bytes} / {max} bytes",
@@ -43,19 +53,109 @@
     "sealTitle": "Sealing",
     "sealText": "Encrypting on your device",
     "openTitle": "Opening",
-    "openText": "Decrypting on your device"
+    "openText": "Decrypting on your device",
+    "roomCreateTitle": "Opening the room",
+    "roomCreateText": "Preparing the invitation words",
+    "roomJoinTitle": "Joining the room",
+    "roomJoinText": "Checking the words on your device"
+  },
+  "room": {
+    "home": {
+      "title": "A private dialogue",
+      "subtitle": "Create a room, pass five words to the other person, and take turns. No accounts, no links.",
+      "start": "Start a dialogue",
+      "join": "Join with words",
+      "note": "A room lives for one hour. You can return to it from this device until the hour is up. The server never sees the words or the text, and a message disappears once it's read."
+    },
+    "restore": "Return to the room",
+    "forget": "Forget room",
+    "words": {
+      "title": "Room words",
+      "copy": "Copy words",
+      "timerLabel": "The room lives for",
+      "waiting": "Waiting for the other person",
+      "note": "Pass the words to the other person. Once they join, you write first. The words are a one-time invitation: once the other person has joined, they're no longer needed. The server never sees the words or the text."
+    },
+    "join": {
+      "title": "Join with words",
+      "hint": "Enter the five words of the room.",
+      "hintStrong": "The order of the words matters.",
+      "submit": "Join",
+      "back": "Back"
+    },
+    "presence": {
+      "online": "The other person is here",
+      "offline": "The other person is offline"
+    },
+    "msg": {
+      "peer": "The other person",
+      "you": "You",
+      "copyCodeAria": "Copy code",
+      "expand": "Expand message",
+      "collapse": "Collapse message",
+      "expireIn": "Disappears in {seconds} s",
+      "status": {
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read"
+      }
+    },
+    "wait": "Waiting for the other person's message…",
+    "slot": {
+      "empty": "A message will appear here"
+    },
+    "kind": {
+      "label": "Message type",
+      "text": "Text",
+      "code": "Code"
+    },
+    "compose": {
+      "placeholder": "Your reply",
+      "aria": "Message",
+      "turn": "Your turn",
+      "send": "Send",
+      "hintText": "Plain text: the other person sees it until they start replying. Once it's read, the message disappears for both of you.",
+      "hintCode": "Code: monospace font, with line breaks and indentation kept. The other person can copy it with one button. Once it's read, the message disappears for both of you."
+    },
+    "close": "Close room",
+    "closeConfirm": "Close? Tap again",
+    "closed": {
+      "title": "The room is closed",
+      "text": "The room and its messages are gone for both of you. They can't be restored.",
+      "li1": "Either of you can close the room at any moment.",
+      "li2": "Nothing is left on the server: the words and messages aren't stored.",
+      "li3": "To talk again, create a new room — the words will be new."
+    },
+    "expired": {
+      "title": "The room has expired",
+      "text": "A room lives for one hour. That hour is over, and the messages are gone.",
+      "li1": "A room can't be extended: one hour is its whole lifetime.",
+      "li2": "To talk again, create a new room — the words will be new."
+    },
+    "nf": {
+      "title": "Room not found or already closed",
+      "text": "Check the words and their order, or ask the other person to create a new room.",
+      "retry": "Try again"
+    },
+    "busy": {
+      "title": "The room is open in another tab",
+      "text": "In this browser, the room is already open in another tab.",
+      "li1": "One room, one active tab. That way messages and statuses don't get lost.",
+      "li2": "Close that tab and this one will join the room on its own."
+    },
+    "homeLink": "Home"
   },
   "sealed": {
-    "title": "Done. Share these words",
-    "note": "These words are shown only once and aren't stored on this device.",
+    "title": "Done. Pass these words on",
+    "note": "These words are shown only once and aren't saved on this device.",
     "copy": "Copy words",
     "pill": {
-      "waiting": "Waiting for the recipient",
+      "waiting": "Waiting for recipient",
       "read": "Read",
       "gone": "Deleted",
       "expired": "Expired"
     },
-    "hint": "Share the words any way you like. The recipient enters them on this same site — the message disappears after it is opened.",
+    "hint": "Pass the words on any way you like. The recipient enters them on this same site, and once it's opened, the message disappears.",
     "delete": "Delete now",
     "again": "New message",
     "donate": "Buy the author a coffee"
@@ -69,10 +169,11 @@
     "word3": "Word 3",
     "word4": "Word 4",
     "word5": "Word 5",
-    "mixed": "The words are in different languages. Use one list: Russian or English.",
-    "detectedRu": "Russian words detected.",
-    "detectedEn": "English words detected.",
-    "invalid": "Words can only contain Russian or English letters.",
+    "mixed": "The words are in different languages. Stick to one list: Russian or English.",
+    "detectedRu": "Russian words detected",
+    "detectedEn": "English words detected",
+    "invalid": "Words can only contain lowercase Russian or English letters.",
+    "unknown": "Check the words: one or more of them aren't in the list.",
     "filled": "Entered {count} of {total}",
     "paste": "Paste from clipboard",
     "open": "Open",
@@ -86,25 +187,25 @@
   },
   "slow": {
     "title": "Too many attempts",
-    "text": "Wait a moment and try again. This helps protect against word guessing.",
+    "text": "Wait a moment and try again. This is how the service protects against word guessing.",
     "wait": "Wait",
     "retry": "Try again"
   },
   "opened": {
     "title": "Message",
     "copy": "Copy text",
-    "note": "This message has already been deleted. The server never had your text — only encrypted data, and that's been deleted too. Copy or save the text now: it's no longer on the site.",
+    "note": "This message is already deleted. The server never had your text — only encrypted data, and that's been deleted too. Copy or save the text now: it's no longer on the site.",
     "close": "Close",
     "donate": "Buy the author a coffee"
   },
   "expired": {
     "title": "Expired",
-    "text": "The message is no longer stored on the server. Ask the sender to send a new one.",
+    "text": "The message is no longer stored on the server. Ask the sender to seal a new one.",
     "home": "Home"
   },
   "unsupported": {
     "title": "Device not supported",
-    "text": "This browser is missing features needed to handle a secret securely. Open the site on another device or in a modern browser.",
+    "text": "This browser is missing features needed to handle a secret safely. Open the site on another device or in a modern browser.",
     "why": "Why?",
     "home": "Home"
   },
@@ -125,44 +226,50 @@
     "repository": "Repository",
     "repositoryTitle": "Open the project repository on GitHub",
     "repositoryAria": "Project repository on GitHub",
-    "support": "Donate"
+    "support": "Donate",
+    "releaseTitle": "Open the release on GitHub",
+    "releaseAria": "v2.0.0 — release on GitHub"
   },
   "aboutSheet": {
     "title": "How it works",
-    "desc": "What the server stores, what it doesn't store, and what the service can't do.",
+    "desc": "What the server stores, what it doesn't, and what the service can't do.",
     "loading": "Loading…",
-    "error": "Couldn't load the text.",
-    "openPage": "Open the page"
+    "error": "Couldn't load the text",
+    "openPage": "Open page"
   },
   "donateSheet": {
     "title": "Buy the author a coffee",
-    "desc": "The service is free and has no ads. If it helped you, you can support the project directly — no middlemen.",
+    "desc": "The service is free and has no ads. If it helped you out, you can support the project directly, with no middlemen.",
     "tabsAria": "Coins",
     "prev": "Scroll coins left",
     "next": "Scroll coins right",
     "qrAlt": "QR code for the {name} address",
     "tabAria": "{name}, {network} network",
     "copy": "Copy address",
-    "note": "You can verify the addresses in the repository README. Thank you!",
+    "note": "You can check the addresses in the repository README. Thank you!",
     "warnings": {
-      "usdt": "Send only USDT on the TRON (TRC-20) network. Coins sent on another network cannot be recovered.",
-      "btc": "Send only Bitcoin (BTC) on the Bitcoin network.",
-      "gram": "Send only Gram (GRAM) on the TON (The Open Network) network.",
-      "sol": "Send only Solana (SOL) on the Solana network.",
-      "xmr": "Send only Monero (XMR) on the Monero network. No payment ID is needed.",
-      "ltc": "Send only Litecoin (LTC) on the Litecoin network."
+      "usdt": "Send only USDT, and only on the TRON (TRC-20) network. Coins sent on another network can't be recovered.",
+      "btc": "Send only Bitcoin (BTC), and only on the Bitcoin network.",
+      "gram": "Send only Gram (GRAM), and only on the TON network (The Open Network).",
+      "sol": "Send only Solana (SOL), and only on the Solana network.",
+      "xmr": "Send only Monero (XMR), and only on the Monero network. No payment ID is needed.",
+      "ltc": "Send only Litecoin (LTC), and only on the Litecoin network."
     }
   },
   "about": {
-    "intro": "You write the text; the site encrypts it right in your browser and turns it into five words. The words are the key. The server never sees the words or the text.",
+    "intro": "The site does two things: sends a secret as a note and opens a private dialogue. In both cases encryption happens right in your browser, and the server only sees an unreadable set of bytes.",
+    "noteTitle": "Note",
+    "noteText": "You write the text, and the site encrypts it and turns it into five words. The words are the key. The recipient enters them on this same site and reads the message once. The server stores the message address (32 bytes), unreadable ciphertext, its lifetime and the hash of the revocation token — just enough to hand the message over once and delete it.",
+    "roomTitle": "Dialogue",
+    "roomText": "Five words are an invitation to a room. The other person enters them, and you take turns writing: at any moment the server holds at most one encrypted block of data, in memory and never on disk. A room lives for one hour, and either participant can close it. The words are a one-time invitation: once the other person has joined, they're no longer needed. Until the hour is up, each participant's device remembers the room, so you can come back without the words. A message is deleted from the server as soon as it's fetched, and disappears from the interface once read. Code can be copied with one button.",
     "storesTitle": "What the server stores",
-    "stores": "The message address (32 bytes), unreadable ciphertext, its lifetime, and the hash of the revocation token. That's enough to deliver the message once and then delete it.",
+    "stores": "For a note: the message address (32 bytes), unreadable ciphertext, its lifetime and the hash of the revocation token. For a room: only metadata in memory — the address, hashes of the participants' tokens, whose turn it is, and the current block of data until it's fetched. Rooms are never written to disk.",
     "notStoresTitle": "What the server doesn't store",
-    "notStores": "The words, the key, the plaintext, or IP addresses on disk. API requests aren't logged, and access logs are disabled.",
-    "importantTitle": "Things to keep in mind",
-    "important1": "If someone intercepts the words and opens the message first, the recipient sees “Not found or already read”, and the sender sees “Read”. That's how you know the channel you used to pass the words has been compromised.",
-    "important2": "The service doesn't protect against an infected device or against interception of the words themselves. The operating system's clipboard history may keep copied words or text — keep that in mind.",
-    "important3": "The browser loads the encryption code from this site, with no external CDNs. The source code is available for review.",
+    "notStores": "The words, the key, the plaintext, the message type or IP addresses on disk. API requests aren't logged, and access logs are turned off.",
+    "importantTitle": "Good to know",
+    "important1": "A note: if someone intercepts the words and opens the message first, the recipient sees “Not found or already read” and the sender sees “Read”. That's how you'll know the words went through an unsafe channel. A room: the words are an invitation, and whoever has them can join first. So pass them on in person.",
+    "important2": "The service can't protect you from an infected device or from someone intercepting the words themselves. Your system's clipboard history may keep copied words or text — keep that in mind.",
+    "important3": "Your browser loads the encryption code from this site, with no external CDNs. The source code is open for review.",
     "devicesTitle": "Device support",
     "devices": "iOS 16+ and Android 10+ (3 GB of RAM or more recommended). iPhone 7 / iOS 15 isn't supported: it lacks the required WebAssembly capability under a strict security policy.",
     "home": "Home"
@@ -172,11 +279,16 @@
     "text": "Connect to the internet to send or receive a secret. The words and text weren't sent anywhere.",
     "retry": "Try again"
   },
+  "notFoundPage": {
+    "title": "Page not found",
+    "text": "There is no such page. The link may be outdated or the address has a typo.",
+    "home": "Home"
+  },
   "toasts": {
     "copyFailed": "Couldn't copy. Select the text and copy it manually.",
     "statusFailed": "Couldn't check the status",
     "rateLimited": "Too many attempts. Wait a moment and try again.",
-    "overloaded": "The service is at capacity. Try again later.",
+    "overloaded": "The service is overloaded. Try again later.",
     "createFailed": "Couldn't create the message. Try again.",
     "sealFailed": "Couldn't seal the message. Check your connection and try again.",
     "deleted": "Message deleted",
@@ -191,6 +303,14 @@
     "stillOffline": "Still no connection",
     "addressCopied": "Address copied",
     "copyAddressFailed": "Couldn't copy. Select the address and copy it manually.",
-    "wordLanguage": "The words must all be in the same language."
+    "wordLanguage": "All the words must be in the same language",
+    "codeCopied": "Code copied",
+    "roomCreateFailed": "Couldn't create the room. Try again.",
+    "roomJoinFailed": "Couldn't join. Check your connection and try again.",
+    "roomSendFailed": "Couldn't send the message. Try again.",
+    "roomOpenFailed": "Couldn't decrypt the message",
+    "roomCloseFailed": "Couldn't close the room. Check your connection and try again.",
+    "roomForgotten": "Room forgotten on this device",
+    "roomRestoreFailed": "Couldn't return to the room. Try joining with the words."
   }
 }

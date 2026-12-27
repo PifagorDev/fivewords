@@ -39,14 +39,17 @@ test('«Как это устроено» открывается шторкой, 
   await expect(sheet).toHaveAttribute('role', 'dialog');
   await expect(sheet).toHaveAttribute('aria-modal', 'true');
   await expect(page.locator('#about-sheet-title')).toHaveText('Как это устроено');
-  await expect(page.locator('#about-sheet .sh-body h3').first()).toHaveText('Что хранит сервер');
+  await expect(page.locator('#about-sheet .sh-body h3').first()).toHaveText('Записка');
+  await expect(page.locator('#about-sheet .sh-body')).toContainText('Диалог');
 
   await expect(page.locator('body')).toHaveClass(/no-scroll/u);
   await expect(page.locator('main.app')).toHaveAttribute('inert', '');
   await expect(page.locator('main.app')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('#about-sheet .x')).toBeFocused();
 
-  // В шторке только крестик: Tab не должен выводить фокус в фон.
+  // В шторке крестик и прокручиваемое тело: Tab не выводит фокус в фон.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#about-sheet .sh-body')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.locator('#about-sheet .x')).toBeFocused();
 

@@ -1,6 +1,6 @@
 # Стандарты кода и Definition of Done
 
-[English](CODE_STYLE.md) · **Русский**
+<img src="flags/en.svg" width="18" height="12" alt=""> [English](CODE_STYLE.md) <img src="flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 Документ обязателен для `server/`, `web/`, `words/`, `tests/`, `deploy/` и любых будущих модулей. Главный принцип: код должен читаться без устного объяснения, быть безопасным по умолчанию и не стыдить нас на внешнем ревью.
 

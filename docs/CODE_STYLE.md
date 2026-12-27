@@ -1,6 +1,6 @@
 # Code style and Definition of Done
 
-English · [Русский](CODE_STYLE.ru.md)
+<img src="flags/en.svg" width="18" height="12" alt=""> **English** <img src="flags/ru.svg" width="18" height="12" alt=""> [Русский](CODE_STYLE.ru.md)
 
 This document is mandatory for `server/`, `web/`, `words/`, `tests/`, `deploy/` and any future modules. The main principle: code should be readable without a spoken explanation, safe by default, and never embarrass us in an external review.
 

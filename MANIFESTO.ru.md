@@ -1,6 +1,6 @@
 # Манифест
 
-[English](MANIFESTO.md) · **Русский**
+<img src="docs/flags/en.svg" width="18" height="12" alt=""> [English](MANIFESTO.md) <img src="docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 > Приватность — фундаментальное право человека. Zero-knowledge by design.
 

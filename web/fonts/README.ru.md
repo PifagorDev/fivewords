@@ -1,6 +1,6 @@
 # web/fonts
 
-[English](README.md) · **Русский**
+<img src="../../docs/flags/en.svg" width="18" height="12" alt=""> [English](README.md) <img src="../../docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 Локальные шрифты, без Google Fonts и внешних запросов.
 

@@ -99,3 +99,56 @@ export const MAX_REQUEST_BODY_BYTES = 8 * 1024;
 
 /** Предел живых записей по умолчанию; переопределяется через MAX_SECRETS. */
 export const MAX_LIVE_SECRETS_DEFAULT = 50000;
+
+// --- Комната «Диалог» (v2.0.0): протокол комнаты v1 ---
+// Записки не меняются: у комнаты свои подключи KDF, свой лейбл AD и своя
+// версия блоба. Сервер, как и у записок, не видит слова, ключи и текст.
+
+/** Срок жизни комнаты в часах: ровно один час, без выбора в UI. */
+export const ROOM_TTL_HOURS = 1;
+
+/** Версия блоба и рамки сообщения комнаты (у записки — 0x01). */
+export const ROOM_VERSION = 0x02;
+
+/** Заголовок рамки комнаты: версия (1) + kind (1) + длина (2, big-endian). */
+export const ROOM_FRAME_HEADER_BYTES = 4;
+
+/** Виды сообщений комнаты; kind шифруется внутри рамки и серверу не виден. */
+export const ROOM_KIND_TEXT = 0;
+export const ROOM_KIND_CODE = 1;
+
+/** Подключи KDF комнаты в общем контексте SCHEST01 (1 и 2 заняты запиской). */
+export const ROOM_KDF_SUBKEY_ADDRESS = 3;
+export const ROOM_KDF_SUBKEY_PROOF = 6;
+
+/** Направления сообщений и базы подключей ключей: свой ключ на каждый ход. */
+export const ROOM_DIRECTION_CREATOR_TO_GUEST = 0;
+export const ROOM_DIRECTION_GUEST_TO_CREATOR = 1;
+export const ROOM_KDF_SUBKEY_DIRECTIONS = Object.freeze([4, 5]);
+
+/** Лейбл AD сообщения комнаты: лейбл + адрес + направление + seq. */
+export const ROOM_AD_STRING = 'FWROOM01';
+
+/** Токен сессии участника комнаты: 32 случайных байта. */
+export const ROOM_SESSION_TOKEN_BYTES = 32;
+
+/** Длительность long-poll ожидания на сервере, мс (влезает в proxy_read_timeout 30s). */
+export const ROOM_POLL_TIMEOUT_MS = 25_000;
+
+/** Периодичность общей чистки комнат, мс. */
+export const ROOM_SWEEP_INTERVAL_MS = 30_000;
+
+/** Сколько «призрачная» комната (без гостя и без ожидающего) живёт до закрытия, мс. */
+export const ROOM_GHOST_TIMEOUT_MS = 10 * 60 * 1000;
+
+/** Мягкий лимит активных комнат на один IP (IPv6-адреса — на префикс /64). */
+export const ROOM_MAX_PER_IP = 20;
+
+/** Предел одновременных long-poll ожиданий на один IP (IPv6 — на префикс /64). */
+export const ROOM_MAX_WAITERS_PER_IP = 16;
+
+/** Общий предел одновременных ожиданий по умолчанию; переопределяется через MAX_ROOM_WAITERS. */
+export const MAX_ROOM_WAITERS_DEFAULT = 300;
+
+/** Предел комнат в памяти по умолчанию; переопределяется через MAX_ROOMS. */
+export const MAX_ROOMS_DEFAULT = 5000;

@@ -18,7 +18,9 @@ services:
       HOST: 0.0.0.0
       PORT: '3000'
       APP_LANG: ${APP_LANG:-en}
-      TRUST_PROXY: 'true'
+      # Доверяем X-Forwarded-For только локальным прокси (Caddy в turnkey или
+      # ваш прокси в proxy-режиме): берётся правый адрес цепочки.
+      TRUST_PROXY: 'uniquelocal'
       MAX_SECRETS: ${MAX_SECRETS:-50000}
       DB_HOST: db
       DB_PORT: '3306'

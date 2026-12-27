@@ -20,6 +20,8 @@ test('конфигурация читает значения и подставл
   assert.equal(config.appLang, 'ru');
   assert.equal(config.trustProxy, false);
   assert.equal(config.maxSecrets, 50000);
+  assert.equal(config.maxRooms, 5000);
+  assert.equal(config.maxRoomWaiters, 300);
   assert.equal(config.db.port, 3306);
   assert.equal(config.db.database, 'fivewords');
   assert.equal(config.db.user, 'fivewords_app');
@@ -34,6 +36,7 @@ test('конфигурация уважает явные значения env', 
     PORT: '8080',
     TRUST_PROXY: 'true',
     MAX_SECRETS: '123',
+    MAX_ROOMS: '42',
     DB_HOST: 'db.local',
     DB_PORT: '3306',
     DB_NAME: 'other',
@@ -45,6 +48,7 @@ test('конфигурация уважает явные значения env', 
   assert.equal(config.port, 8080);
   assert.equal(config.trustProxy, true);
   assert.equal(config.maxSecrets, 123);
+  assert.equal(config.maxRooms, 42);
   assert.equal(config.db.host, 'db.local');
   assert.equal(config.db.port, 3306);
   assert.equal(config.db.database, 'other');
@@ -84,4 +88,29 @@ test('неверный порт и boolean отклоняются', () => {
   assert.throws(() => loadConfig({ ...validEnv, PORT: 'abc' }), /PORT/);
   assert.throws(() => loadConfig({ ...validEnv, TRUST_PROXY: 'yes' }), /TRUST_PROXY/);
   assert.throws(() => loadConfig({ ...validEnv, MAX_SECRETS: '0' }), /MAX_SECRETS/);
+  assert.throws(() => loadConfig({ ...validEnv, MAX_ROOMS: '0' }), /MAX_ROOMS/);
+  assert.throws(() => loadConfig({ ...validEnv, MAX_ROOMS: '100001' }), /MAX_ROOMS/);
+  // «Хвостовой мусор» больше не проглатывается parseInt-ом.
+  assert.throws(() => loadConfig({ ...validEnv, PORT: '3000abc' }), /PORT/);
+  assert.throws(() => loadConfig({ ...validEnv, DB_PORT: '3306x' }), /DB_PORT/);
+  assert.throws(() => loadConfig({ ...validEnv, MAX_ROOMS: '5000zzz' }), /MAX_ROOMS/);
+});
+
+test('TRUST_PROXY понимает список подсетей, MAX_ROOM_WAITERS читается', () => {
+  assert.equal(loadConfig({ ...validEnv, TRUST_PROXY: 'loopback' }).trustProxy, 'loopback');
+  assert.equal(
+    loadConfig({ ...validEnv, TRUST_PROXY: 'loopback, uniquelocal' }).trustProxy,
+    'loopback,uniquelocal',
+  );
+  assert.equal(
+    loadConfig({ ...validEnv, TRUST_PROXY: '127.0.0.1/32, ::1/128' }).trustProxy,
+    '127.0.0.1/32,::1/128',
+  );
+  assert.equal(loadConfig({ ...validEnv, TRUST_PROXY: '10.0.0.0/8' }).trustProxy, '10.0.0.0/8');
+  assert.equal(loadConfig({ ...validEnv, MAX_ROOM_WAITERS: '42' }).maxRoomWaiters, 42);
+  assert.throws(() => loadConfig({ ...validEnv, TRUST_PROXY: '1' }), /TRUST_PROXY/);
+  assert.throws(() => loadConfig({ ...validEnv, TRUST_PROXY: '127.0.0.1/33' }), /TRUST_PROXY/);
+  assert.throws(() => loadConfig({ ...validEnv, TRUST_PROXY: '10.0.0.0/0' }), /TRUST_PROXY/);
+  assert.throws(() => loadConfig({ ...validEnv, TRUST_PROXY: 'loopback,' }), /TRUST_PROXY/);
+  assert.throws(() => loadConfig({ ...validEnv, MAX_ROOM_WAITERS: '0' }), /MAX_ROOM_WAITERS/);
 });

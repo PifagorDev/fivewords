@@ -7,7 +7,7 @@
     <title>Пять слов — секрет без ссылки</title>
     <meta
       name="description"
-      content="Секрет без ссылки: пять слов вместо адреса. Шифрование в браузере, сообщение исчезает после прочтения."
+      content="Секрет без ссылки: пять слов вместо адреса. Шифруется в браузере, сообщение исчезает после прочтения."
     />
     <meta name="theme-color" content="#eaf3fb" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#071a33" media="(prefers-color-scheme: dark)" />
@@ -37,6 +37,18 @@
       <symbol id="i-copy" viewBox="0 0 20 20">
         <rect x="7" y="7" width="9" height="9" rx="2" />
         <path d="M13 5.5A2.5 2.5 0 0 0 10.5 3h-5A2.5 2.5 0 0 0 3 5.5v5A2.5 2.5 0 0 0 5.5 13" />
+      </symbol>
+      <symbol id="i-expand" viewBox="0 0 20 20">
+        <path d="M11.6 3.2h5.2v5.2" />
+        <path d="M16.8 3.2 11 9" />
+        <path d="M8.4 16.8H3.2v-5.2" />
+        <path d="M3.2 16.8 9 11" />
+      </symbol>
+      <symbol id="i-collapse" viewBox="0 0 20 20">
+        <path d="M16.8 3.2 11.6 8.4" />
+        <path d="M11.6 3.2v5.2h5.2" />
+        <path d="M3.2 16.8 8.4 11.6" />
+        <path d="M8.4 16.8v-5.2H3.2" />
       </symbol>
       <symbol id="i-trash" viewBox="0 0 20 20">
         <path d="M3.8 5.8h12.4M7.6 5.8V4.4A1.4 1.4 0 0 1 9 3h2a1.4 1.4 0 0 1 1.4 1.4v1.4" />
@@ -76,6 +88,26 @@
         <path d="M10 2.8l6.2 2.5v4.5c0 4.1-2.7 6.7-6.2 8.2-3.5-1.5-6.2-4.1-6.2-8.2V5.3L10 2.8Z" />
         <path d="M10 7v4.1M10 14h.01" />
       </symbol>
+      <symbol id="i-note" viewBox="0 0 20 20">
+        <path d="M5 3h7l3 3v11H5z" />
+        <path d="M12 3v3h3" />
+        <path d="M7.5 9.5h5M7.5 12.5h5" />
+      </symbol>
+      <symbol id="i-dialog" viewBox="0 0 20 20">
+        <path
+          d="M3 5.5A2.5 2.5 0 0 1 5.5 3h5A2.5 2.5 0 0 1 13 5.5v2A2.5 2.5 0 0 1 10.5 10H8l-2.5 2V10A2.5 2.5 0 0 1 3 7.5z"
+        />
+        <path d="M13.5 8.5H15a2.5 2.5 0 0 1 2.5 2.5v1.5A2.5 2.5 0 0 1 15 15h-.4v1.8L11.8 15H10.5" />
+      </symbol>
+      <symbol id="i-text" viewBox="0 0 20 20">
+        <path d="M4 6h12M4 10h12M4 14h8" />
+      </symbol>
+      <symbol id="i-code" viewBox="0 0 20 20">
+        <path d="M7 5.5 3.5 10 7 14.5M13 5.5 16.5 10 13 14.5M11.2 4.5l-2.4 11" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 20 20">
+        <path d="M4 10.5l3.5 3.5L16 6" />
+      </symbol>
     </svg>
     <main class="app">
       <div class="brand">
@@ -101,10 +133,22 @@
           <span class="brand-tag" data-i18n="brand.tag">Секрет без ссылки</span>
         </span>
         <div class="lang-switch" role="group" data-i18n-aria-label="language.label">
-          <button type="button" data-lang-switch="ru" aria-pressed="false" aria-label="Русский">
+          <button
+            type="button"
+            data-lang-switch="ru"
+            aria-pressed="false"
+            aria-label="RU — Русский"
+            data-i18n-aria-label="language.ru"
+          >
             RU
           </button>
-          <button type="button" data-lang-switch="en" aria-pressed="false" aria-label="English">
+          <button
+            type="button"
+            data-lang-switch="en"
+            aria-pressed="false"
+            aria-label="EN — English"
+            data-i18n-aria-label="language.en"
+          >
             EN
           </button>
         </div>
@@ -172,28 +216,112 @@
 
       <section class="panel">
         <div class="view on" id="v-home">
-          <h1 data-i18n="home.title">Передай секрет одной фразой</h1>
-          <p data-i18n="home.subtitle">
-            Вставь текст, получи пять слов и передай их получателю. Без регистрации и ссылок.
-          </p>
-          <button class="btn primary" data-go="v-send" id="to-send" data-i18n="home.send" disabled>
-            <svg class="btn-icon" aria-hidden="true" focusable="false">
-              <use href="#i-send"></use>
-            </svg>
-            Отправить
-          </button>
-          <button class="btn ghost" data-go="v-recv" id="to-recv" data-i18n="home.receive" disabled>
-            <svg class="btn-icon" aria-hidden="true" focusable="false">
-              <use href="#i-key"></use>
-            </svg>
-            Получить
-          </button>
-          <button class="link" id="last" data-i18n="home.last" hidden>
-            <svg class="btn-icon" aria-hidden="true" focusable="false">
-              <use href="#i-clock"></use>
-            </svg>
-            Последнее отправленное
-          </button>
+          <div
+            class="mode"
+            id="mode"
+            role="radiogroup"
+            aria-label="Режим"
+            data-i18n-aria-label="home.mode.label"
+            data-mode="notes"
+          >
+            <span class="thumb" aria-hidden="true"></span>
+            <button type="button" role="radio" data-mode-btn="notes" aria-checked="true">
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-note"></use>
+              </svg>
+              <span data-i18n="home.mode.notes">Записка</span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              data-mode-btn="room"
+              aria-checked="false"
+              tabindex="-1"
+            >
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-dialog"></use>
+              </svg>
+              <span data-i18n="home.mode.room">Диалог</span>
+            </button>
+          </div>
+
+          <div class="view on" id="home-notes">
+            <h1 data-i18n="home.title">Передай секрет пятью словами</h1>
+            <p data-i18n="home.subtitle">
+              Вставь текст, получи пять слов и передай их получателю. Без регистрации и ссылок.
+            </p>
+            <button
+              class="btn primary"
+              data-go="v-send"
+              id="to-send"
+              data-i18n="home.send"
+              disabled
+            >
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-send"></use>
+              </svg>
+              Отправить
+            </button>
+            <button
+              class="btn ghost"
+              data-go="v-recv"
+              id="to-recv"
+              data-i18n="home.receive"
+              disabled
+            >
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-key"></use>
+              </svg>
+              Получить
+            </button>
+            <button class="link" id="last" data-i18n="home.last" hidden>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-clock"></use>
+              </svg>
+              Последнее отправленное
+            </button>
+            <p class="small" data-i18n="home.note">
+              Получатель введёт эти слова на этом же сайте. Шифруется на твоём устройстве, а сервер
+              видит только нечитаемый набор байт.
+            </p>
+          </div>
+
+          <div class="view" id="home-room" hidden>
+            <h1 data-i18n="room.home.title">Приватный диалог</h1>
+            <p data-i18n="room.home.subtitle">
+              Создай комнату, передай пять слов собеседнику — и пишите по очереди. Без регистрации и
+              ссылок.
+            </p>
+            <button class="btn primary" id="room-new" data-i18n="room.home.start" disabled>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-dialog"></use>
+              </svg>
+              Начать диалог
+            </button>
+            <button class="btn ghost" id="room-join" data-i18n="room.home.join" disabled>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-key"></use>
+              </svg>
+              Войти по словам
+            </button>
+            <button class="link" id="room-restore" data-i18n="room.restore" hidden>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-clock"></use>
+              </svg>
+              Вернуться в комнату
+            </button>
+            <button class="link" id="room-forget" data-i18n="room.forget" hidden>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-trash"></use>
+              </svg>
+              Забыть комнату
+            </button>
+            <p class="small" data-i18n="room.home.note">
+              Комната живёт один час. В течение часа в неё можно вернуться с этого устройства.
+              Сервер не видит ни слов, ни текста, а сообщение исчезает после прочтения.
+            </p>
+          </div>
+
           <button class="link link--icon" id="install" data-i18n="home.install" hidden>
             <svg
               class="link-icon"
@@ -211,14 +339,10 @@
             </svg>
             Установить приложение
           </button>
-          <p class="small" data-i18n="home.note">
-            Получатель введёт эти слова на этом же сайте. Шифруется на твоём устройстве; сервер
-            видит только нечитаемый набор байт.
-          </p>
         </div>
 
         <div class="view" id="v-send" hidden>
-          <h2 data-i18n="send.title">Что передать?</h2>
+          <h1 data-i18n="send.title">Что передать?</h1>
           <textarea
             id="txt"
             placeholder="Вставь ссылку, пароль или любой текст, который нужно передать"
@@ -278,14 +402,269 @@
           </button>
         </div>
 
-        <div class="view" id="v-wait" hidden>
-          <h2 id="wt" data-i18n="wait.sealTitle">Запечатываем</h2>
+        <div class="view" id="v-wait" data-art="note" hidden>
+          <div class="wait-art" aria-hidden="true">
+            <svg class="wait-svg wait-svg--note" viewBox="0 0 240 180" focusable="false">
+              <defs>
+                <radialGradient id="fwb-halo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0" class="wa-halo" />
+                  <stop offset="1" class="wa-halo-off" />
+                </radialGradient>
+                <linearGradient
+                  id="fwb-body"
+                  gradientUnits="userSpaceOnUse"
+                  x1="82"
+                  y1="58"
+                  x2="172"
+                  y2="108"
+                >
+                  <stop offset="0" stop-color="#2f7bff" />
+                  <stop offset=".62" stop-color="#1fa8dc" />
+                  <stop offset="1" stop-color="#17bfc4" />
+                </linearGradient>
+                <linearGradient
+                  id="fwb-tail"
+                  gradientUnits="userSpaceOnUse"
+                  x1="50"
+                  y1="80"
+                  x2="94"
+                  y2="86"
+                >
+                  <stop offset="0" stop-color="#1c5fe0" />
+                  <stop offset="1" stop-color="#2a85f2" />
+                </linearGradient>
+                <linearGradient
+                  id="fwb-wing"
+                  gradientUnits="userSpaceOnUse"
+                  x1="112"
+                  y1="70"
+                  x2="34"
+                  y2="56"
+                >
+                  <stop offset="0" stop-color="#4aa8ff" />
+                  <stop offset="1" stop-color="#1fc0c8" />
+                </linearGradient>
+                <linearGradient
+                  id="fwb-wing-far"
+                  gradientUnits="userSpaceOnUse"
+                  x1="112"
+                  y1="70"
+                  x2="34"
+                  y2="56"
+                >
+                  <stop offset="0" stop-color="#1a6fd8" />
+                  <stop offset="1" stop-color="#1798bd" />
+                </linearGradient>
+                <clipPath id="fwb-bodyclip"><ellipse cx="118" cy="82" rx="38" ry="26" /></clipPath>
+                <clipPath id="fwb-paperclip">
+                  <rect x="100" y="124" width="36" height="26" rx="6" />
+                </clipPath>
+              </defs>
+              <circle cx="120" cy="84" r="80" fill="url(#fwb-halo)" />
+              <ellipse class="fwb-shadow" cx="120" cy="164" rx="46" ry="6" />
+              <g class="fwb-streaks">
+                <line class="fwb-s" x1="14" y1="66" x2="42" y2="66" />
+                <line class="fwb-s" x1="8" y1="100" x2="30" y2="100" />
+                <line class="fwb-s" x1="40" y1="130" x2="60" y2="130" />
+                <line class="fwb-s" x1="190" y1="52" x2="216" y2="52" />
+                <line class="fwb-s" x1="200" y1="118" x2="226" y2="118" />
+                <line class="fwb-s" x1="176" y1="142" x2="198" y2="142" />
+              </g>
+              <g class="fwb-bob">
+                <g class="fwb-wing-far">
+                  <path
+                    d="M112 64C96 50 62 46 34 56C58 64 80 76 108 80Z"
+                    fill="url(#fwb-wing-far)"
+                    opacity=".92"
+                  />
+                </g>
+                <path d="M90 78L56 68Q48 66 50 75L58 93Q61 99 69 97L94 91Z" fill="url(#fwb-tail)" />
+                <ellipse cx="118" cy="82" rx="38" ry="26" fill="url(#fwb-body)" />
+                <circle cx="152" cy="64" r="19" fill="url(#fwb-body)" />
+                <ellipse
+                  cx="126"
+                  cy="95"
+                  rx="28"
+                  ry="14"
+                  fill="#fff"
+                  opacity=".3"
+                  clip-path="url(#fwb-bodyclip)"
+                />
+                <path d="M146 47Q142 38 150 36Q148 42 154 46Z" fill="#19a5dd" />
+                <g class="fwb-eye">
+                  <circle cx="158" cy="61" r="3.6" fill="#0d2240" />
+                  <circle cx="159.2" cy="59.8" r="1.2" fill="#fff" />
+                </g>
+                <path d="M170 58Q186 62 187 67Q186 72 170 75Q167 66.5 170 58Z" fill="#2dc48f" />
+                <path
+                  d="M171 67H184"
+                  stroke="#1b9c72"
+                  stroke-width=".9"
+                  stroke-linecap="round"
+                  opacity=".7"
+                />
+                <g class="fwb-wing">
+                  <path d="M112 64C96 50 62 46 34 56C58 64 80 76 108 80Z" fill="url(#fwb-wing)" />
+                  <path
+                    d="M104 67C88 57 66 53 46 59"
+                    fill="none"
+                    stroke="#fff"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    opacity=".38"
+                  />
+                </g>
+                <path
+                  d="M111 106L118 112M125 106L118 112"
+                  stroke="#2dc48f"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  fill="none"
+                />
+                <g class="fwb-letter">
+                  <line
+                    x1="118"
+                    y1="112"
+                    x2="118"
+                    y2="124"
+                    stroke="#0d2240"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    opacity=".4"
+                  />
+                  <circle cx="118" cy="112" r="2.2" fill="#2dc48f" />
+                  <rect
+                    x="100"
+                    y="124"
+                    width="36"
+                    height="26"
+                    rx="6"
+                    fill="#f7fcff"
+                    stroke="#bfe0f2"
+                    stroke-width="1.5"
+                  />
+                  <rect
+                    x="113"
+                    y="124"
+                    width="10"
+                    height="26"
+                    fill="#4aa3f0"
+                    opacity=".5"
+                    clip-path="url(#fwb-paperclip)"
+                  />
+                  <rect x="112.5" y="131" width="11" height="11" rx="3.5" fill="#2dc48f" />
+                  <circle cx="118" cy="135.2" r="1.9" fill="#0d2240" />
+                  <rect x="117.3" y="135.5" width="1.4" height="3.6" rx=".7" fill="#0d2240" />
+                </g>
+              </g>
+            </svg>
+            <svg class="wait-svg wait-svg--room" viewBox="0 0 220 210" focusable="false">
+              <defs>
+                <radialGradient id="fwd-halo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0" class="wa-halo" />
+                  <stop offset="1" class="wa-halo-off" />
+                </radialGradient>
+                <linearGradient
+                  id="fwd-frame"
+                  gradientUnits="userSpaceOnUse"
+                  x1="54"
+                  y1="12"
+                  x2="166"
+                  y2="176"
+                >
+                  <stop offset="0" stop-color="#2f7bff" />
+                  <stop offset="1" stop-color="#17b4cf" />
+                </linearGradient>
+                <linearGradient
+                  id="fwd-leaf"
+                  gradientUnits="userSpaceOnUse"
+                  x1="64"
+                  y1="22"
+                  x2="156"
+                  y2="168"
+                >
+                  <stop offset="0" stop-color="#2f7bff" />
+                  <stop offset="1" stop-color="#17bfc4" />
+                </linearGradient>
+                <radialGradient
+                  id="fwd-room"
+                  gradientUnits="userSpaceOnUse"
+                  cx="120"
+                  cy="90"
+                  r="80"
+                >
+                  <stop offset="0" stop-color="#16345f" />
+                  <stop offset="1" stop-color="#081528" />
+                </radialGradient>
+                <radialGradient id="fwd-eyeglow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0" stop-color="#2dc48f" stop-opacity=".6" />
+                  <stop offset="1" stop-color="#2dc48f" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="fwd-spillg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#8ff0c8" stop-opacity=".6" />
+                  <stop offset="1" stop-color="#8ff0c8" stop-opacity="0" />
+                </linearGradient>
+                <clipPath id="fwd-open"><path d="M64 168V68A46 46 0 0 1 156 68V168Z" /></clipPath>
+              </defs>
+              <ellipse cx="110" cy="100" rx="104" ry="96" fill="url(#fwd-halo)" />
+              <ellipse class="fwd-shadow" cx="110" cy="196" rx="58" ry="6" />
+              <g class="fwd-bob">
+                <path
+                  class="fwd-spill"
+                  d="M64 176L156 176L186 202L34 202Z"
+                  fill="url(#fwd-spillg)"
+                />
+                <path d="M54 176V68A56 56 0 0 1 166 68V176Z" fill="url(#fwd-frame)" />
+                <path d="M64 168V68A46 46 0 0 1 156 68V168Z" fill="url(#fwd-room)" />
+                <g clip-path="url(#fwd-open)">
+                  <g class="fwd-eyes">
+                    <g class="fwd-look">
+                      <circle cx="113" cy="86" r="15" fill="url(#fwd-eyeglow)" />
+                      <circle cx="137" cy="86" r="15" fill="url(#fwd-eyeglow)" />
+                      <g class="fwd-blink">
+                        <ellipse cx="113" cy="86" rx="5" ry="7.5" fill="#2dc48f" />
+                        <ellipse cx="137" cy="86" rx="5" ry="7.5" fill="#2dc48f" />
+                        <ellipse cx="113.6" cy="84" rx="2" ry="3.2" fill="#eafff6" />
+                        <ellipse cx="137.6" cy="84" rx="2" ry="3.2" fill="#eafff6" />
+                      </g>
+                    </g>
+                  </g>
+                </g>
+                <g class="fwd-leaf">
+                  <path d="M64 168V68A46 46 0 0 1 156 68V168Z" fill="url(#fwd-leaf)" />
+                  <g clip-path="url(#fwd-open)">
+                    <rect x="103" y="20" width="14" height="150" fill="#4aa3f0" opacity=".5" />
+                  </g>
+                  <path
+                    d="M64 168V68A46 46 0 0 1 156 68V168Z"
+                    fill="none"
+                    stroke="#fff"
+                    stroke-opacity=".3"
+                    stroke-width="1.5"
+                  />
+                  <rect x="100" y="104" width="20" height="20" rx="6" fill="#2dc48f" />
+                  <circle cx="110" cy="112.5" r="2.6" fill="#0d2240" />
+                  <rect x="109.1" y="113" width="1.8" height="5" rx=".9" fill="#0d2240" />
+                  <path
+                    class="fwd-shackle"
+                    d="M104 104V99A6 6 0 0 1 116 99V104"
+                    fill="none"
+                    stroke="#fff"
+                    stroke-width="4.4"
+                    stroke-linecap="round"
+                  />
+                </g>
+                <rect x="46" y="172" width="128" height="9" rx="4.5" fill="#1a8fd0" />
+              </g>
+            </svg>
+          </div>
+          <h1 id="wt" data-i18n="wait.sealTitle">Запечатываем</h1>
           <p id="ws" data-i18n="wait.sealText">Шифруем на твоём устройстве</p>
           <div class="bar" aria-hidden="true"><i></i></div>
         </div>
 
         <div class="view" id="v-sealed" hidden>
-          <h2 data-i18n="sealed.title">Готово. Передай эти слова</h2>
+          <h1 data-i18n="sealed.title">Готово. Передай эти слова</h1>
           <div class="words" id="words"></div>
           <p class="small" id="sealed-note" data-i18n="sealed.note" hidden>
             Слова показаны только один раз и не сохраняются на устройстве.
@@ -300,8 +679,8 @@
             ><b></b><span data-i18n="sealed.pill.waiting">Ждёт получателя</span></span
           >
           <p class="small" data-i18n="sealed.hint">
-            Передай слова любым способом. Получатель введёт их на этом же сайте — сообщение исчезнет
-            после открытия.
+            Передай слова любым способом. Получатель введёт их на этом же сайте, и после открытия
+            сообщение исчезнет.
           </p>
           <div class="row">
             <button class="btn ghost" id="del" data-i18n="sealed.delete">
@@ -351,7 +730,7 @@
         </div>
 
         <div class="view" id="v-recv" hidden>
-          <h2 data-i18n="recv.title">Введи слова</h2>
+          <h1 data-i18n="recv.title">Введи слова</h1>
           <p class="small recv-hint">
             <span data-i18n="recv.hint">Вставь все пять сразу или вводи по одному.</span>
             <strong data-i18n="recv.hintStrong">Порядок слов важен.</strong>
@@ -413,7 +792,7 @@
                 data-i18n-aria-label="recv.word5"
             /></label>
           </div>
-          <p class="small" id="hint">Заполнено 0 из 5</p>
+          <p class="small" id="hint">Введено 0 из 5</p>
           <button class="btn ghost" id="paste" data-i18n="recv.paste">
             <svg class="btn-icon" aria-hidden="true" focusable="false">
               <use href="#i-clipboard"></use>
@@ -435,7 +814,7 @@
         </div>
 
         <div class="view" id="v-nf" hidden>
-          <h2 data-i18n="notfound.title">Не найдено или уже прочитано</h2>
+          <h1 data-i18n="notfound.title">Не найдено или уже прочитано</h1>
           <p data-i18n="notfound.text">
             Проверь слова и их порядок или попроси отправителя прислать их заново.
           </p>
@@ -454,7 +833,7 @@
         </div>
 
         <div class="view" id="v-slow" hidden>
-          <h2 data-i18n="slow.title">Слишком много попыток</h2>
+          <h1 data-i18n="slow.title">Слишком много попыток</h1>
           <p data-i18n="slow.text">
             Подожди немного и попробуй снова. Так сервис защищается от подбора слов.
           </p>
@@ -468,7 +847,7 @@
         </div>
 
         <div class="view" id="v-opened" hidden>
-          <h2 data-i18n="opened.title">Сообщение</h2>
+          <h1 data-i18n="opened.title">Сообщение</h1>
           <div class="out-box" id="out"></div>
           <button class="btn primary" id="cpt" data-i18n="opened.copy">
             <svg class="btn-icon" aria-hidden="true" focusable="false">
@@ -477,8 +856,8 @@
             Скопировать текст
           </button>
           <p class="small" data-i18n="opened.note">
-            Сообщение уже удалено. На сервере не было открытого текста — только зашифрованный набор
-            байт, и он тоже удалён. Скопируй или сохрани текст: на сайте его больше нет.
+            Сообщение уже удалено. На сервере не было открытого текста — только зашифрованные
+            данные, и они тоже удалены. Скопируй или сохрани текст: на сайте его больше нет.
           </p>
           <button class="btn ghost" data-go="v-home" data-reset="1" data-i18n="opened.close">
             <svg class="btn-icon" aria-hidden="true" focusable="false">
@@ -514,7 +893,7 @@
         </div>
 
         <div class="view" id="v-expired" hidden>
-          <h2 data-i18n="expired.title">Срок истёк</h2>
+          <h1 data-i18n="expired.title">Срок истёк</h1>
           <p data-i18n="expired.text">
             Сообщение больше не хранится на сервере. Попроси отправителя запечатать новое.
           </p>
@@ -526,8 +905,612 @@
           </button>
         </div>
 
+        <div class="view" id="v-room-words" hidden>
+          <h1 data-i18n="room.words.title">Слова комнаты</h1>
+          <div class="words" id="rwords"></div>
+          <button class="btn primary" id="rcopy" data-i18n="room.words.copy">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-copy"></use>
+            </svg>
+            Скопировать слова
+          </button>
+          <div class="meta">
+            <span data-i18n="room.words.timerLabel">Комната живёт</span>
+            <span class="room-timer" data-room-timer>60:00</span>
+          </div>
+          <span class="pill" id="r-words-pill" data-s="waiting"
+            ><b></b><span data-i18n="room.words.waiting">Ждём собеседника</span></span
+          >
+          <p class="small" data-i18n="room.words.note">
+            Передай слова собеседнику. Когда он войдёт, ты напишешь первым. Слова — одноразовое
+            приглашение: после входа собеседника они больше не нужны. Сервер не видит ни слов, ни
+            текста.
+          </p>
+          <button class="link link--icon" id="rclose-words">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-x"></use>
+            </svg>
+            <span data-i18n="room.close">Закрыть комнату</span>
+          </button>
+          <button class="link" id="rwords-home" data-i18n="room.homeLink">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-home"></use>
+            </svg>
+            На главную
+          </button>
+        </div>
+
+        <div class="view" id="v-room-join" hidden>
+          <h1 data-i18n="room.join.title">Войти по словам</h1>
+          <p class="small recv-hint">
+            <span data-i18n="room.join.hint">Введи пять слов комнаты.</span>
+            <strong data-i18n="room.join.hintStrong">Порядок слов важен.</strong>
+          </p>
+          <div class="slots" id="rslots">
+            <label class="slot"
+              ><i>1</i
+              ><input
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="next"
+                aria-label="Слово 1"
+                data-i18n-aria-label="recv.word1"
+            /></label>
+            <label class="slot"
+              ><i>2</i
+              ><input
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="next"
+                aria-label="Слово 2"
+                data-i18n-aria-label="recv.word2"
+            /></label>
+            <label class="slot"
+              ><i>3</i
+              ><input
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="next"
+                aria-label="Слово 3"
+                data-i18n-aria-label="recv.word3"
+            /></label>
+            <label class="slot"
+              ><i>4</i
+              ><input
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="next"
+                aria-label="Слово 4"
+                data-i18n-aria-label="recv.word4"
+            /></label>
+            <label class="slot"
+              ><i>5</i
+              ><input
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="done"
+                aria-label="Слово 5"
+                data-i18n-aria-label="recv.word5"
+            /></label>
+          </div>
+          <p class="small" id="rhint">Введено 0 из 5</p>
+          <button class="btn ghost" id="rpaste" data-i18n="recv.paste">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-clipboard"></use>
+            </svg>
+            Вставить из буфера
+          </button>
+          <button class="btn primary" id="rjoin-btn" data-i18n="room.join.submit" disabled>
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-key"></use>
+            </svg>
+            Войти
+          </button>
+          <button class="link" id="rjoin-back" data-i18n="room.join.back">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-arrow-left"></use>
+            </svg>
+            Назад
+          </button>
+        </div>
+
+        <div class="view" id="v-room" hidden>
+          <h1 class="sr-only" data-i18n="room.home.title">Приватный диалог</h1>
+          <div class="room-bar">
+            <span class="pill" id="r-presence" data-p="online" role="status" aria-live="polite"
+              ><b></b><span data-i18n="room.presence.online">Собеседник в комнате</span></span
+            >
+            <span class="room-timer" data-room-timer>60:00</span>
+          </div>
+          <div class="room-stage">
+            <div class="room-scene" id="r-scene">
+              <div class="msg" id="r-msg-in" hidden>
+                <div class="msg-head">
+                  <span class="msg-label" data-i18n="room.msg.peer">Собеседник</span>
+                  <div class="msg-tools">
+                    <button
+                      type="button"
+                      class="msg-copy"
+                      id="r-in-copy"
+                      aria-label="Скопировать код"
+                      data-i18n-aria-label="room.msg.copyCodeAria"
+                      hidden
+                    >
+                      <svg class="btn-icon" aria-hidden="true" focusable="false">
+                        <use href="#i-copy"></use>
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="msg-expand"
+                      id="r-in-expand"
+                      aria-label="Развернуть сообщение"
+                      data-i18n-aria-label="room.msg.expand"
+                      aria-expanded="false"
+                      hidden
+                    >
+                      <svg class="btn-icon" aria-hidden="true" focusable="false">
+                        <use href="#i-expand"></use>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="msg-scroll"><p class="msg-text" id="r-in-text"></p></div>
+                <p class="msg-expire" id="r-in-expire" hidden>
+                  <svg class="btn-icon" aria-hidden="true" focusable="false">
+                    <use href="#i-clock"></use>
+                  </svg>
+                  <span id="r-in-expire-text"></span>
+                </p>
+              </div>
+              <div class="msg" id="r-msg-out" hidden>
+                <div class="msg-head">
+                  <span class="msg-label" data-i18n="room.msg.you">Ты</span>
+                  <div class="msg-tools">
+                    <button
+                      type="button"
+                      class="msg-copy"
+                      id="r-out-copy"
+                      aria-label="Скопировать код"
+                      data-i18n-aria-label="room.msg.copyCodeAria"
+                      hidden
+                    >
+                      <svg class="btn-icon" aria-hidden="true" focusable="false">
+                        <use href="#i-copy"></use>
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="msg-expand"
+                      id="r-out-expand"
+                      aria-label="Развернуть сообщение"
+                      data-i18n-aria-label="room.msg.expand"
+                      aria-expanded="false"
+                      hidden
+                    >
+                      <svg class="btn-icon" aria-hidden="true" focusable="false">
+                        <use href="#i-expand"></use>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="msg-scroll"><p class="msg-text" id="r-out-text"></p></div>
+                <div
+                  class="msg-status"
+                  id="r-status"
+                  data-s="sent"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <svg class="btn-icon" aria-hidden="true" focusable="false">
+                    <use href="#i-check"></use>
+                  </svg>
+                  <span id="r-status-text" data-i18n="room.msg.status.sent">Отправлено</span>
+                </div>
+                <p class="msg-expire" id="r-out-expire" hidden>
+                  <svg class="btn-icon" aria-hidden="true" focusable="false">
+                    <use href="#i-clock"></use>
+                  </svg>
+                  <span id="r-out-expire-text"></span>
+                </p>
+              </div>
+              <div class="room-ghost" id="r-ghost">
+                <svg class="btn-icon" aria-hidden="true" focusable="false">
+                  <use href="#i-dialog"></use>
+                </svg>
+                <span data-i18n="room.slot.empty">Здесь появится сообщение</span>
+              </div>
+            </div>
+            <div class="room-dock" id="r-dock">
+              <div class="room-wait" id="r-wait" role="status" aria-live="polite" hidden>
+                <div class="wait-art" aria-hidden="true">
+                  <svg class="wait-svg wait-svg--dev" viewBox="0 0 240 230" focusable="false">
+                    <defs>
+                      <radialGradient id="gh-halo" cx="50%" cy="50%" r="50%">
+                        <stop offset="0" class="wa-halo" />
+                        <stop offset="1" class="wa-halo-off" />
+                      </radialGradient>
+                      <linearGradient
+                        id="gh-hood"
+                        gradientUnits="userSpaceOnUse"
+                        x1="120"
+                        y1="126"
+                        x2="120"
+                        y2="190"
+                      >
+                        <stop offset="0" stop-color="#2f7bff" />
+                        <stop offset="1" stop-color="#1a56d6" />
+                      </linearGradient>
+                      <linearGradient
+                        id="gh-desk"
+                        gradientUnits="userSpaceOnUse"
+                        x1="28"
+                        y1="172"
+                        x2="212"
+                        y2="208"
+                      >
+                        <stop offset="0" stop-color="#1fa8dc" />
+                        <stop offset="1" stop-color="#17bfc4" />
+                      </linearGradient>
+                    </defs>
+                    <ellipse cx="120" cy="112" rx="116" ry="104" fill="url(#gh-halo)" />
+                    <ellipse class="gh-shadow" cx="120" cy="220" rx="88" ry="6" />
+                    <g class="gh-thought">
+                      <rect
+                        x="156"
+                        y="14"
+                        width="56"
+                        height="28"
+                        rx="14"
+                        fill="#fff"
+                        fill-opacity=".9"
+                        stroke="#cfe6f5"
+                        stroke-width="1.5"
+                      />
+                      <circle
+                        cx="151"
+                        cy="50"
+                        r="3.6"
+                        fill="#fff"
+                        fill-opacity=".9"
+                        stroke="#cfe6f5"
+                        stroke-width="1.2"
+                      />
+                      <circle
+                        cx="145"
+                        cy="58"
+                        r="2.2"
+                        fill="#fff"
+                        fill-opacity=".9"
+                        stroke="#cfe6f5"
+                        stroke-width="1"
+                      />
+                      <g class="gh-dots">
+                        <circle class="gh-dot" cx="170" cy="28" r="3.2" fill="#4aa8ff" />
+                        <circle class="gh-dot" cx="184" cy="28" r="3.2" fill="#4aa8ff" />
+                        <circle class="gh-dot" cx="198" cy="28" r="3.2" fill="#4aa8ff" />
+                      </g>
+                    </g>
+                    <g class="gh-fidget">
+                      <g class="gh-head">
+                        <path
+                          d="M48 192C48 148 78 128 120 128C162 128 192 148 192 192Z"
+                          fill="url(#gh-hood)"
+                        />
+                        <ellipse cx="120" cy="130" rx="38" ry="14" fill="#1f5fe0" />
+                        <path
+                          d="M110 140L107 162M130 140L133 162"
+                          stroke="#fff"
+                          stroke-width="2.6"
+                          stroke-linecap="round"
+                        />
+                        <circle cx="107" cy="163" r="2.6" fill="#fff" />
+                        <circle cx="133" cy="163" r="2.6" fill="#fff" />
+                        <circle cx="86" cy="88" r="6" fill="#e9b992" />
+                        <circle cx="154" cy="88" r="6" fill="#e9b992" />
+                        <circle cx="120" cy="84" r="34" fill="#f3c9a5" />
+                        <path
+                          d="M85 80C80 46 102 38 120 38C140 38 160 46 155 80C150 66 140 58 120 58C100 58 90 66 85 80Z"
+                          fill="#1a2c52"
+                        />
+                        <path
+                          d="M103 44C99 32 112 29 115 38C119 28 132 32 127 44Z"
+                          fill="#1a2c52"
+                        />
+                        <path
+                          d="M86 86C83 126 102 148 120 148C138 148 157 126 154 86C151 103 140 110 120 110C100 110 89 103 86 86Z"
+                          fill="#1a2c52"
+                        />
+                        <path
+                          d="M96 128C104 140 112 143 120 143"
+                          fill="none"
+                          stroke="#2c4580"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          opacity=".7"
+                        />
+                        <path
+                          d="M144 128C136 140 128 143 120 143"
+                          fill="none"
+                          stroke="#2c4580"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          opacity=".7"
+                        />
+                        <path
+                          d="M97 101Q108 93 120 99Q132 93 143 101Q132 109 120 105Q108 109 97 101Z"
+                          fill="#1a2c52"
+                        />
+                        <ellipse cx="120" cy="111" rx="6" ry="2.4" fill="#e0847f" />
+                        <g class="gh-eyes">
+                          <ellipse cx="106" cy="81" rx="6.4" ry="5.4" fill="#fff" />
+                          <ellipse cx="134" cy="81" rx="6.4" ry="5.4" fill="#fff" />
+                          <g class="gh-pupils">
+                            <circle cx="106" cy="81" r="2.9" fill="#0d2240" />
+                            <circle cx="134" cy="81" r="2.9" fill="#0d2240" />
+                          </g>
+                        </g>
+                        <circle
+                          cx="106"
+                          cy="81"
+                          r="11.5"
+                          fill="#bdeaf4"
+                          fill-opacity=".28"
+                          stroke="#0d2240"
+                          stroke-width="3"
+                        />
+                        <circle
+                          cx="134"
+                          cy="81"
+                          r="11.5"
+                          fill="#bdeaf4"
+                          fill-opacity=".28"
+                          stroke="#0d2240"
+                          stroke-width="3"
+                        />
+                        <path
+                          d="M117.5 79Q120 76 122.5 79M94.6 79L87 82M145.4 79L153 82"
+                          fill="none"
+                          stroke="#0d2240"
+                          stroke-width="3"
+                          stroke-linecap="round"
+                        />
+                        <path
+                          d="M98 74Q102 71 106 72"
+                          fill="none"
+                          stroke="#fff"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          opacity=".7"
+                        />
+                        <path
+                          d="M126 74Q130 71 134 72"
+                          fill="none"
+                          stroke="#fff"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          opacity=".7"
+                        />
+                        <path
+                          d="M94 64Q104 58 116 65"
+                          fill="none"
+                          stroke="#1a2c52"
+                          stroke-width="3.6"
+                          stroke-linecap="round"
+                        />
+                        <g class="gh-brow">
+                          <path
+                            d="M124 65Q136 58 147 64"
+                            fill="none"
+                            stroke="#1a2c52"
+                            stroke-width="3.6"
+                            stroke-linecap="round"
+                          />
+                        </g>
+                        <path
+                          class="gh-sweat"
+                          d="M152 62C148 68 148 72 152 72C156 72 156 68 152 62Z"
+                          fill="#7fc3ea"
+                        />
+                      </g>
+                    </g>
+                    <rect x="28" y="172" width="184" height="36" rx="12" fill="url(#gh-desk)" />
+                    <rect x="28" y="172" width="184" height="8" rx="4" fill="#7fd6ee" />
+                  </svg>
+                </div>
+                <p class="room-wait-text" data-i18n="room.wait">Ждём сообщение собеседника…</p>
+              </div>
+              <div class="room-compose" id="r-compose" hidden>
+                <div
+                  class="mode kind"
+                  id="r-kind"
+                  role="radiogroup"
+                  data-i18n-aria-label="room.kind.label"
+                  aria-label="Тип сообщения"
+                  data-kind="text"
+                >
+                  <span class="thumb" aria-hidden="true"></span>
+                  <button type="button" role="radio" data-kind-btn="text" aria-checked="true">
+                    <svg class="btn-icon" aria-hidden="true" focusable="false">
+                      <use href="#i-text"></use>
+                    </svg>
+                    <span data-i18n="room.kind.text">Текст</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    data-kind-btn="code"
+                    aria-checked="false"
+                    tabindex="-1"
+                  >
+                    <svg class="btn-icon" aria-hidden="true" focusable="false">
+                      <use href="#i-code"></use>
+                    </svg>
+                    <span data-i18n="room.kind.code">Код</span>
+                  </button>
+                </div>
+                <textarea
+                  id="r-txt"
+                  placeholder="Твой ответ"
+                  aria-label="Сообщение"
+                  data-i18n-placeholder="room.compose.placeholder"
+                  data-i18n-aria-label="room.compose.aria"
+                ></textarea>
+                <p class="small" id="r-kind-hint" data-i18n="room.compose.hintText">
+                  Обычный текст: собеседник увидит его, пока не начнёт отвечать. После прочтения
+                  сообщение исчезает у обоих.
+                </p>
+                <div class="meta">
+                  <span data-i18n="room.compose.turn">Твой ход</span>
+                  <span id="r-cnt">0 / 4000 байт</span>
+                </div>
+                <button class="btn primary" id="r-send" data-i18n="room.compose.send" disabled>
+                  <svg class="btn-icon" aria-hidden="true" focusable="false">
+                    <use href="#i-send"></use>
+                  </svg>
+                  Отправить
+                </button>
+              </div>
+            </div>
+          </div>
+          <button class="link link--icon" id="r-close">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-x"></use>
+            </svg>
+            <span data-i18n="room.close">Закрыть комнату</span>
+          </button>
+        </div>
+
+        <div class="view" id="v-room-closed" hidden>
+          <h1 data-i18n="room.closed.title">Комната закрыта</h1>
+          <p data-i18n="room.closed.text">
+            Комната и сообщения удалены у обоих участников. Восстановить их нельзя.
+          </p>
+          <ul class="state-list">
+            <li>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-x"></use>
+              </svg>
+              <span data-i18n="room.closed.li1"
+                >Закрыть комнату может любой из вас — в любой момент.</span
+              >
+            </li>
+            <li>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-trash"></use>
+              </svg>
+              <span data-i18n="room.closed.li2"
+                >На сервере ничего не остаётся: слова и сообщения не хранятся.</span
+              >
+            </li>
+            <li>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-key"></use>
+              </svg>
+              <span data-i18n="room.closed.li3"
+                >Чтобы поговорить снова, создай новую комнату — слова будут другие.</span
+              >
+            </li>
+          </ul>
+          <button class="btn primary" id="rclosed-home" data-i18n="room.homeLink">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-home"></use>
+            </svg>
+            На главную
+          </button>
+        </div>
+
+        <div class="view" id="v-room-expired" hidden>
+          <h1 data-i18n="room.expired.title">Срок комнаты истёк</h1>
+          <p data-i18n="room.expired.text">
+            Комната живёт один час. Этот час прошёл, сообщения удалены.
+          </p>
+          <ul class="state-list">
+            <li>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-clock"></use>
+              </svg>
+              <span data-i18n="room.expired.li1"
+                >Продлить комнату нельзя: час — это весь срок её жизни.</span
+              >
+            </li>
+            <li>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-key"></use>
+              </svg>
+              <span data-i18n="room.expired.li2"
+                >Чтобы поговорить снова, создай новую комнату — слова будут другие.</span
+              >
+            </li>
+          </ul>
+          <button class="btn primary" id="rexpired-home" data-i18n="room.homeLink">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-home"></use>
+            </svg>
+            На главную
+          </button>
+        </div>
+
+        <div class="view" id="v-room-busy" hidden>
+          <h1 data-i18n="room.busy.title">Комната открыта в другой вкладке</h1>
+          <p data-i18n="room.busy.text">В этом браузере комната уже открыта в другой вкладке.</p>
+          <ul class="state-list">
+            <li>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-key"></use>
+              </svg>
+              <span data-i18n="room.busy.li1"
+                >Одна комната — одна активная вкладка. Так сообщения и статусы не потеряются.</span
+              >
+            </li>
+            <li>
+              <svg class="btn-icon" aria-hidden="true" focusable="false">
+                <use href="#i-refresh"></use>
+              </svg>
+              <span data-i18n="room.busy.li2"
+                >Закрой ту вкладку — эта подключится к комнате сама.</span
+              >
+            </li>
+          </ul>
+          <button class="btn primary" id="rbusy-home" data-i18n="room.homeLink">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-home"></use>
+            </svg>
+            На главную
+          </button>
+        </div>
+
+        <div class="view" id="v-room-nf" hidden>
+          <h1 data-i18n="room.nf.title">Комната не найдена или уже закрыта</h1>
+          <p data-i18n="room.nf.text">
+            Проверь слова и их порядок или попроси собеседника создать новую комнату.
+          </p>
+          <button class="btn primary" id="rnf-retry" data-i18n="room.nf.retry">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-refresh"></use>
+            </svg>
+            Ввести снова
+          </button>
+          <button class="link" id="rnf-home" data-i18n="room.homeLink">
+            <svg class="btn-icon" aria-hidden="true" focusable="false">
+              <use href="#i-home"></use>
+            </svg>
+            На главную
+          </button>
+        </div>
+
         <div class="view" id="v-unsupported" hidden>
-          <h2 data-i18n="unsupported.title">Устройство не поддерживается</h2>
+          <h1 data-i18n="unsupported.title">Устройство не поддерживается</h1>
           <p data-i18n="unsupported.text">
             Этому браузеру не хватает возможностей для безопасной работы с секретом. Открой сайт на
             другом устройстве или в современном браузере.
@@ -554,9 +1537,9 @@
         </div>
 
         <div class="view" id="v-memory" hidden>
-          <h2 data-i18n="memory.title">Не хватает памяти</h2>
+          <h1 data-i18n="memory.title">Не хватает памяти</h1>
           <p data-i18n="memory.text">
-            На устройстве не хватило памяти для защиты секрета. Попробуй другое устройство или
+            На устройстве не хватило памяти, чтобы защитить секрет. Попробуй другое устройство или
             закрой лишние приложения.
           </p>
           <button class="btn primary" data-go="v-home" data-reset="1" data-i18n="memory.home">
@@ -568,22 +1551,36 @@
         </div>
 
         <div class="view" id="v-offline" hidden>
-          <h2 data-i18n="offlineScreen.title">Нужен интернет</h2>
+          <h1 data-i18n="offlineScreen.title">Нужен интернет</h1>
           <p data-i18n="offlineScreen.text">
-            Чтобы передать или получить секрет, подключись к сети. Введённые слова и текст остались
-            на устройстве.
+            Чтобы передать или получить секрет, подключись к интернету. Введённые слова и текст
+            остались на устройстве.
           </p>
           <button class="btn primary" id="offline-retry" data-i18n="offlineScreen.retry">
             <svg class="btn-icon" aria-hidden="true" focusable="false">
               <use href="#i-refresh"></use>
             </svg>
-            Попробовать снова
+            Повторить
           </button>
         </div>
       </section>
 
       <footer class="foot">
-        <p class="foot-copy">© <span data-current-year>2026</span> PifagorDev</p>
+        <p class="foot-copy">
+          © <span data-current-year>2026</span> PifagorDev
+          <span class="foot-ver"
+            ><a
+              class="ver"
+              href="https://github.com/PifagorDev/fivewords/releases/tag/v2.0.0"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-version
+              data-i18n-title="footer.releaseTitle"
+              data-i18n-aria-label="footer.releaseAria"
+              >v2.0.0</a
+            ></span
+          >
+        </p>
         <p class="foot-license">
           <span data-i18n="footer.licenseBefore">Исходный код открыт по лицензии</span>
           <span class="foot-license-id">AGPL-3.0-only</span
@@ -702,10 +1699,18 @@
             </button>
           </div>
           <p class="small" id="about-sheet-desc" data-i18n="aboutSheet.desc">
-            Что хранит сервер, чего он не хранит и чего сервис не умеет.
+            Что сервер хранит, чего не хранит и чего сервис не умеет.
           </p>
         </div>
-        <div class="sh-body" data-sheet-content aria-busy="true"></div>
+        <div
+          class="sh-body"
+          data-sheet-content
+          aria-busy="true"
+          tabindex="0"
+          role="region"
+          aria-label="Как это устроено"
+          data-i18n-aria-label="aboutSheet.title"
+        ></div>
       </div>
     </div>
 
@@ -741,8 +1746,8 @@
           </button>
         </div>
         <p class="small" id="donate-desc" data-i18n="donateSheet.desc">
-          Сервис бесплатный и без рекламы. Если он выручил, можно поддержать проект напрямую, без
-          посредников.
+          Сервис бесплатный и без рекламы. Если он тебя выручил, можно поддержать проект напрямую,
+          без посредников.
         </p>
         <div class="donate-tabs-wrap">
           <button
@@ -767,7 +1772,7 @@
             class="tabs donate-tabs"
             id="donate-tabs"
             role="tablist"
-            aria-label="Монета"
+            aria-label="Монеты"
             data-i18n-aria-label="donateSheet.tabsAria"
           ></div>
           <button

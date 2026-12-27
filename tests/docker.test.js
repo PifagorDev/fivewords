@@ -107,6 +107,31 @@ test('docker: оверлеи — proxy только на loopback, caddy с 80/4
   assert.match(read('deploy/docker/Caddyfile'), /reverse_proxy app:3000/u);
 });
 
+test('docker: nginx-сниппет и up.sh — TLS ECDHE+AEAD и JSON-ошибки nginx', () => {
+  for (const file of ['deploy/docker/snippets/nginx.conf', 'deploy/docker/up.sh']) {
+    const source = read(file);
+    assert.match(source, /ssl_protocols TLSv1\.2 TLSv1\.3;/u, file);
+    assert.match(source, /ssl_ciphers 'ECDHE\+AESGCM:ECDHE\+CHACHA20';/u, file);
+    assert.match(source, /ssl_prefer_server_ciphers on;/u, file);
+    assert.equal(source.includes('ssl_prefer_server_ciphers off;'), false, file);
+    for (const page of [
+      'error_page 400 @fw_400;',
+      'error_page 405 @fw_405;',
+      'error_page 413 @fw_413;',
+      'error_page 414 /__fw_414;',
+      'error_page 429 @fw_429;',
+    ]) {
+      assert.ok(source.includes(page), `${file}: нет директивы ${page}`);
+    }
+    // 414 приходит с пустым r->uri: только внутренний URI-локейшн, не named.
+    assert.match(source, /location = \/__fw_414 \{\r?\n {8}internal;/u, file);
+    assert.equal(source.includes('location @fw_414'), false, file);
+    assert.ok(source.includes('return 413 \'{"error":"payload_too_large"}\';'), file);
+  }
+  const up = read('deploy/docker/up.sh');
+  assert.equal(up.split('location @fw_413 {').length - 1, 2, 'в up.sh два nginx-шаблона');
+});
+
 test('docker: init-гранты сужают права пользователя % до secrets', () => {
   const grants = read('deploy/docker/init-02-grants.sql');
   assert.match(grants, /REVOKE ALL PRIVILEGES ON `fivewords`\.\* FROM 'fivewords_app'@'%'/u);
@@ -170,3 +195,12 @@ test(
     assert.match(read('.gitignore'), /^\.fivewords-snippets\/$/mu);
   },
 );
+
+test('docker: шаблоны nginx подсказывают про open redirect из Host (W-15)', () => {
+  const snippet = read('deploy/docker/snippets/nginx.conf');
+  assert.match(snippet, /open redirect/u);
+  const up = read('deploy/docker/up.sh');
+  assert.equal(up.split('avoid an open redirect').length - 1, 2, 'в up.sh два nginx-шаблона');
+  const manual = read('deploy/nginx.conf');
+  assert.match(manual, /open redirect/u);
+});

@@ -1,5 +1,7 @@
 # Docker
 
+<img src="flags/en.svg" width="18" height="12" alt=""> **English** <img src="flags/ru.svg" width="18" height="12" alt=""> [Русский](DOCKER.ru.md)
+
 Five Words in Docker is the option to choose when the server already runs something else (nginx, Caddy, Traefik, another database, other containers): nothing is installed on the host, existing services are not touched, and the deployment is removed with `docker compose down`.
 
 Two supported ways to install Five Words:
@@ -23,7 +25,7 @@ Docker itself is not installed by our scripts: use the official Docker Engine in
 ## Quick start
 
 ```bash
-git clone --depth 1 --branch v1.2.0 https://github.com/PifagorDev/fivewords.git
+git clone --depth 1 --branch v2.0.0 https://github.com/PifagorDev/fivewords.git
 cd fivewords
 ./deploy/docker/up.sh secret.example.com
 ```
@@ -96,11 +98,27 @@ git pull
 
 `up.sh` rebuilds the app image (`docker compose up -d --build --wait`). `deploy/schema.sql` is applied only on the first database initialization (`CREATE TABLE IF NOT EXISTS`); an existing volume is not re-migrated — a future migration release will document its own steps. Secrets, database data and certificates are kept. Use `--branch vX.Y.Z` (or a tag checkout) for reproducible versions.
 
+### Updating to 2.0.0
+
+From any 1.x installation the schema, the note API and `.env` do not change. Check out the release tag and run `up.sh` again:
+
+```bash
+git fetch --tags
+git checkout v2.0.0
+./deploy/docker/up.sh secret.example.com
+```
+
+The application starts with the Dialogue mode; notes created before the update open as usual, and active Dialogue rooms end with the container restart (rooms live in RAM only).
+
+## Load and scaling (Dialogue mode)
+
+The Dialogue mode uses long-poll (up to 25 s) instead of WebSocket: rooms live in the server's RAM and make no database queries. A room is about 0.5–1 KB, a blob adds 4.2 KB only while it sits on the server, a waiting request is about 0.5–1 KB plus a socket; 5000 rooms ≈ 5–10 MB (≤ ~30 MB with blobs). In idle a waiting client sends about 2.4 requests per minute (≈ 40 req/s for 1000 waiting people). The turnkey mode runs Caddy, which has no nginx `worker_connections` limit; the nginx snippet keeps `proxy_read_timeout 30s`, which fits the 25-second long-poll. `MAX_ROOMS` (default 5000) and `MAX_ROOM_WAITERS` (default 300, total simultaneous long-polls) can be set in `.env`; above them the API answers `503` / `429`. The app trusts `X-Forwarded-For` only from local proxies (`TRUST_PROXY=uniquelocal` in `compose.yaml`): keep the nginx snippet overwriting `X-Forwarded-For` with `$remote_addr` (it also adds `limit_conn` 32 connections per IP). Restarting the containers ends active rooms.
+
 ## Security notes
 
 - Docker publishes ports by adding iptables rules that bypass ufw: in turnkey mode that is intentional (80/443 for Caddy); in proxy mode `up.sh` binds to `127.0.0.1` only, so nothing becomes reachable from outside through Docker.
 - Caddy writes no access logs by default (lifecycle logs go to the container stderr, which Docker keeps in `docker compose logs`); the nginx snippet disables `access_log`; configure Traefik access logs according to your own policy.
-- The app sets HSTS, CSP, X-Frame-Options, Referrer-Policy, COOP/CORP and `Cache-Control: no-store` itself; Caddy and the nginx snippet only pass requests through.
+- The app sets HSTS, CSP, X-Frame-Options, Referrer-Policy, COOP/CORP and `Cache-Control: no-store` itself; Caddy and the nginx snippet only pass requests through. The nginx snippet (and the site `--setup-nginx` writes) also restricts TLS 1.2 to ECDHE+AEAD suites (`ssl_ciphers 'ECDHE+AESGCM:ECDHE+CHACHA20'; ssl_prefer_server_ciphers on`) and answers nginx-generated 400/405/413/414/429 with the same generic JSON and security headers via `error_page`; Caddy uses its own AEAD-only defaults.
 - The `.env` file with secrets stays on the host (git-ignored); do not commit it and do not copy it into images.
 
 ## Troubleshooting

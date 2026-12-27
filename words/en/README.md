@@ -1,6 +1,6 @@
 # English word list
 
-English · [Русский](README.ru.md)
+<img src="../../docs/flags/en.svg" width="18" height="12" alt=""> **English** <img src="../../docs/flags/ru.svg" width="18" height="12" alt=""> [Русский](README.ru.md)
 
 `words/en.txt` — exactly 7776 English words, one per line, lowercase, only `a–z`, length 4–9. Five words give about 64.6 bits.
 

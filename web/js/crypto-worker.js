@@ -20,6 +20,12 @@ import {
   WORD_RANDOM_LIMIT,
   WORDS_COUNT,
 } from './protocol.js';
+import {
+  RoomCryptoError,
+  deriveRoomIdentity,
+  openRoomMessage,
+  sealRoomMessage,
+} from './room-crypto.js';
 
 const WORDLIST_URL = (lang) => `/words/${lang}.txt`;
 const SODIUM_URL = '/vendor/libsodium-wrappers.mjs';
@@ -41,6 +47,13 @@ let sodiumPromise = null;
 const wordListPromises = new Map();
 let salt = null;
 let prepared = null;
+// Комната «Диалог»: master/адрес/proof живут в памяти воркера, пока
+// комната открыта. Слова не сохраняются; ключ комнаты (master) клиент может
+// запомнить в сессии на устройстве до конца её часа — только у полной комнаты
+// (гость вошёл) — и вернуть его сюда через room-restore.
+let roomState = null;
+
+const ROOM_KEY_BYTES = 32;
 
 /** Загружает libsodium лениво: первый экран без него остаётся лёгким. */
 function loadSodium() {
@@ -81,7 +94,8 @@ function loadWords(value) {
 }
 
 /**
- * Генерирует пять слов без modulo-смещения: uint16 и отбраковка ≥ 62208.
+ * Генерирует пять слов без повторов и без modulo-смещения: uint16 и
+ * отбраковка ≥ 62208; повторившийся индекс тянется заново.
  *
  * @param {string} lang
  * @returns {Promise<string[]>}
@@ -93,19 +107,21 @@ async function generateWords(lang) {
 
   while (indices.length < WORDS_COUNT) {
     crypto.getRandomValues(random);
-    if (random[0] < WORD_RANDOM_LIMIT) indices.push(random[0] % WORDLIST_SIZE);
+    if (random[0] >= WORD_RANDOM_LIMIT) continue;
+    const index = random[0] % WORDLIST_SIZE;
+    if (!indices.includes(index)) indices.push(index);
   }
 
   return indices.map((index) => words[index]);
 }
 
 /**
- * Выводит master/address/key из канонической фразы.
+ * Выводит master Argon2id из канонической фразы (общий шаг записок и комнат).
  *
  * @param {string} phrase
- * @returns {Promise<{ master: Uint8Array, address: Uint8Array, key: Uint8Array }>}
+ * @returns {Promise<{ sodium: object, master: Uint8Array }>}
  */
-async function deriveKeys(phrase) {
+async function deriveMaster(phrase) {
   const sodium = await loadSodium();
   if (!salt) {
     salt = sodium.crypto_hash_sha256(sodium.from_string(SALT_STRING)).slice(0, SALT_BYTES);
@@ -119,6 +135,17 @@ async function deriveKeys(phrase) {
     ARGON2ID_MEM_LIMIT_BYTES,
     sodium.crypto_pwhash_ALG_ARGON2ID13,
   );
+  return { sodium, master };
+}
+
+/**
+ * Выводит master/address/key записки из канонической фразы.
+ *
+ * @param {string} phrase
+ * @returns {Promise<{ master: Uint8Array, address: Uint8Array, key: Uint8Array }>}
+ */
+async function deriveKeys(phrase) {
+  const { sodium, master } = await deriveMaster(phrase);
   const address = sodium.crypto_kdf_derive_from_key(
     ADDRESS_BYTES,
     KDF_SUBKEY_ADDRESS,
@@ -127,6 +154,30 @@ async function deriveKeys(phrase) {
   );
   const key = sodium.crypto_kdf_derive_from_key(32, KDF_SUBKEY_KEY, KDF_CONTEXT, master);
   return { master, address, key };
+}
+
+/**
+ * Выводит базу комнаты: master, адрес (подключ 3) и proof (подключ 6).
+ *
+ * @param {string} phrase
+ * @returns {Promise<{ sodium: object, master: Uint8Array, address: Uint8Array, proof: Uint8Array }>}
+ */
+async function deriveRoomBase(phrase) {
+  const { sodium, master } = await deriveMaster(phrase);
+  const { address, proof } = deriveRoomIdentity(sodium, master);
+  return { sodium, master, address, proof };
+}
+
+/** Затирает состояние комнаты в памяти воркера. */
+async function wipeRoomState() {
+  if (!roomState) return;
+  const sodium = await loadSodium();
+  if (roomState) {
+    sodium.memzero(roomState.master);
+    sodium.memzero(roomState.proof);
+    sodium.memzero(roomState.address);
+    roomState = null;
+  }
 }
 
 /** @param {Uint8Array} bytes */
@@ -185,6 +236,7 @@ async function sealText(text, lang) {
   } finally {
     sodium.memzero(frame);
     sodium.memzero(ad);
+    sodium.memzero(address);
     sodium.memzero(master);
     sodium.memzero(key);
   }
@@ -240,9 +292,10 @@ async function unsealBlob(phrase, blob) {
   const ad = new Uint8Array(AD_STRING.length + keys.address.length);
   ad.set(sodium.from_string(AD_STRING), 0);
   ad.set(keys.address, AD_STRING.length);
+  let frame = null;
 
   try {
-    const frame = sodium.crypto_aead_xchacha20poly1305_ietf_decrypt(
+    frame = sodium.crypto_aead_xchacha20poly1305_ietf_decrypt(
       null,
       ciphertext,
       ad,
@@ -253,29 +306,27 @@ async function unsealBlob(phrase, blob) {
       throw new WorkerError('notfound');
     }
 
-    const length = new DataView(frame.buffer).getUint16(1, false);
+    const length = new DataView(frame.buffer, frame.byteOffset, frame.byteLength).getUint16(
+      1,
+      false,
+    );
     if (length > TEXT_MAX_BYTES) throw new WorkerError('notfound');
-    const text = new TextDecoder().decode(frame.slice(3, 3 + length));
-    sodium.memzero(frame);
-    return text;
+    return new TextDecoder().decode(frame.slice(3, 3 + length));
   } catch (error) {
     if (error instanceof WorkerError) throw error;
     throw new WorkerError('notfound');
   } finally {
     sodium.memzero(ad);
-    if (usePrepared) {
-      sodium.memzero(keys.master);
-      sodium.memzero(keys.key);
-      prepared = null;
-    } else {
-      sodium.memzero(keys.master);
-      sodium.memzero(keys.key);
-    }
+    if (frame) sodium.memzero(frame);
+    sodium.memzero(keys.master);
+    sodium.memzero(keys.key);
+    if (usePrepared) prepared = null;
   }
 }
 
 function errorCode(error) {
   if (error instanceof WorkerError) return error.code;
+  if (error instanceof RoomCryptoError) return error.code;
   const message = String(error?.message ?? error).toLowerCase();
   if (
     message.includes('memory') ||
@@ -289,7 +340,8 @@ function errorCode(error) {
 }
 
 self.onmessage = async (event) => {
-  const { id, type, text, lang, phrase, blob } = event.data ?? {};
+  const { id, type, text, lang, phrase, blob, kind, direction, seq, key, address } =
+    event.data ?? {};
   try {
     if (type === 'warmup') {
       await loadSodium();
@@ -310,6 +362,113 @@ self.onmessage = async (event) => {
     if (type === 'unseal') {
       const opened = await unsealBlob(phrase, blob);
       self.postMessage({ id, type: 'opened', text: opened });
+      return;
+    }
+    if (type === 'room-create') {
+      await wipeRoomState();
+      const words = await generateWords(lang);
+      const { sodium, master, address, proof } = await deriveRoomBase(words.join(' '));
+      roomState = { master, address, proof };
+      const verifierHash = sodium.crypto_hash_sha256(proof);
+      self.postMessage({
+        id,
+        type: 'room-created',
+        result: {
+          words,
+          address: toBase64Url(sodium, address),
+          verifierHash: toBase64Url(sodium, verifierHash),
+        },
+      });
+      return;
+    }
+    if (type === 'room-join') {
+      await wipeRoomState();
+      const { sodium, master, address, proof } = await deriveRoomBase(phrase);
+      roomState = { master, address, proof };
+      self.postMessage({
+        id,
+        type: 'room-joined',
+        result: { address: toBase64Url(sodium, address), proof: toBase64Url(sodium, proof) },
+      });
+      return;
+    }
+    if (type === 'room-seal') {
+      if (!roomState) throw new WorkerError('room');
+      const sodium = await loadSodium();
+      const sealed = sealRoomMessage(sodium, {
+        master: roomState.master,
+        address: roomState.address,
+        direction,
+        seq,
+        kind,
+        text,
+      });
+      self.postMessage({
+        id,
+        type: 'room-sealed',
+        result: { blob: sodium.to_base64(sealed, sodium.base64_variants.ORIGINAL) },
+      });
+      return;
+    }
+    if (type === 'room-open') {
+      if (!roomState) throw new WorkerError('room');
+      const sodium = await loadSodium();
+      const bytes = blob instanceof Uint8Array ? blob : new Uint8Array(blob);
+      const opened = openRoomMessage(sodium, {
+        master: roomState.master,
+        address: roomState.address,
+        direction,
+        seq,
+        blob: bytes,
+      });
+      self.postMessage({ id, type: 'room-opened', result: opened });
+      return;
+    }
+    if (type === 'room-export') {
+      if (!roomState) throw new WorkerError('room');
+      const sodium = await loadSodium();
+      self.postMessage({
+        id,
+        type: 'room-exported',
+        result: {
+          key: toBase64Url(sodium, roomState.master),
+          address: toBase64Url(sodium, roomState.address),
+        },
+      });
+      return;
+    }
+    if (type === 'room-restore') {
+      await wipeRoomState();
+      const sodium = await loadSodium();
+      let master = null;
+      try {
+        try {
+          master = sodium.from_base64(key, sodium.base64_variants.URLSAFE_NO_PADDING);
+        } catch {
+          throw new RoomCryptoError('room_key');
+        }
+        if (!(master instanceof Uint8Array) || master.length !== ROOM_KEY_BYTES) {
+          throw new RoomCryptoError('room_key');
+        }
+        const derived = deriveRoomIdentity(sodium, master);
+        if (toBase64Url(sodium, derived.address) !== address) {
+          throw new RoomCryptoError('room_key');
+        }
+        roomState = { master, address: derived.address, proof: derived.proof };
+        master = null;
+        self.postMessage({
+          id,
+          type: 'room-restored',
+          result: { address: toBase64Url(sodium, derived.address) },
+        });
+      } finally {
+        if (master) sodium.memzero(master);
+      }
+      return;
+    }
+    if (type === 'room-wipe') {
+      await wipeRoomState();
+      self.postMessage({ id, type: 'ready' });
       return;
     }
     throw new WorkerError('input');

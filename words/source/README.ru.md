@@ -1,6 +1,6 @@
 # words/source
 
-[English](README.md) · **Русский**
+<img src="../../docs/flags/en.svg" width="18" height="12" alt=""> [English](README.md) <img src="../../docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 Исходные данные для сборки списков. Файлы нужны только для `words:build` и
 `words:validate`; в браузер они не попадают. Пути в таблицах — относительно

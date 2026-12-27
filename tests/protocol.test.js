@@ -10,7 +10,17 @@ import {
   BLOB_BYTES,
   DEFAULT_TTL,
   KDF_CONTEXT,
+  ROOM_AD_STRING,
+  ROOM_FRAME_HEADER_BYTES,
+  ROOM_KDF_SUBKEY_ADDRESS,
+  ROOM_KDF_SUBKEY_DIRECTIONS,
+  ROOM_KDF_SUBKEY_PROOF,
+  ROOM_KIND_CODE,
+  ROOM_KIND_TEXT,
+  ROOM_TTL_HOURS,
+  ROOM_VERSION,
   TEXT_FRAME_BYTES,
+  TEXT_MAX_BYTES,
   TTL_HOURS,
   WORDLIST_SIZE,
   WORD_MAX_LENGTH,
@@ -40,4 +50,18 @@ test('контекст KDF и сроки жизни соответствуют �
   assert.equal(KDF_CONTEXT, 'SCHEST01');
   assert.equal(DEFAULT_TTL, '24h');
   assert.deepEqual({ ...TTL_HOURS }, { '1h': 1, '24h': 24, '7d': 168 });
+});
+
+test('константы комнаты «Диалог» (v2.0.0) зафиксированы', () => {
+  assert.equal(ROOM_TTL_HOURS, 1);
+  assert.equal(ROOM_VERSION, 0x02);
+  assert.equal(ROOM_FRAME_HEADER_BYTES, 4);
+  assert.equal(ROOM_KIND_TEXT, 0);
+  assert.equal(ROOM_KIND_CODE, 1);
+  assert.equal(ROOM_KDF_SUBKEY_ADDRESS, 3);
+  assert.equal(ROOM_KDF_SUBKEY_PROOF, 6);
+  assert.deepEqual([...ROOM_KDF_SUBKEY_DIRECTIONS], [4, 5]);
+  assert.equal(ROOM_AD_STRING, 'FWROOM01');
+  // Заголовок рамки и 4000 байт текста обязаны влезать в рамку 4096.
+  assert.ok(ROOM_FRAME_HEADER_BYTES + TEXT_MAX_BYTES <= TEXT_FRAME_BYTES);
 });

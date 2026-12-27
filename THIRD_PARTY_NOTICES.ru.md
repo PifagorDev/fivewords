@@ -1,6 +1,6 @@
 # Сторонние компоненты и лицензии
 
-[English](THIRD_PARTY_NOTICES.md) · **Русский**
+<img src="docs/flags/en.svg" width="18" height="12" alt=""> [English](THIRD_PARTY_NOTICES.md) <img src="docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 Проект распространяется по `AGPL-3.0-only` (см. [`LICENSE`](LICENSE) и [`LICENSING.ru.md`](LICENSING.ru.md)). Ниже — основные сторонние компоненты. Полные тексты лицензий основных компонентов собраны в каталоге [`licenses/`](licenses/README.ru.md); тексты шрифтов, слов и вендорного libsodium лежат в `web/fonts/`, `words/`, `words/en/`, `words/source/` и `web/vendor/`.
 

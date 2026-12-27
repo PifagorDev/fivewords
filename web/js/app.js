@@ -6,11 +6,12 @@ import { copyToClipboard } from './clipboard.js';
 import { initDonateSheet } from './donate-sheet.js';
 import { checkDevice } from './device-check.js';
 import { getLang, initI18n, t } from './i18n.js';
+import { initRoom } from './room.js';
+import { createWordSlots } from './slots.js';
 import { clearActive, loadActive, saveActive } from './storage.js';
 import { showToast } from './toast.js';
-import { detectPhraseScript, detectWordScript, normalizeWord } from './word-script.js';
 import { CryptoClient } from './worker-client.js';
-import { TEXT_MAX_BYTES, WORDS_COUNT } from './protocol.js';
+import { TEXT_MAX_BYTES } from './protocol.js';
 
 const byId = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,8 +22,17 @@ const POLL_MS = 15_000;
 const chest = byId('chest');
 const toast = showToast;
 const textarea = byId('txt');
-const slots = [...document.querySelectorAll('#slots .slot')];
-const inputs = slots.map((slot) => slot.querySelector('input'));
+const recvSlots = createWordSlots({
+  container: byId('slots'),
+  hint: byId('hint'),
+  submit: byId('open'),
+  t,
+  getWordSet,
+  reducedMotion: RM,
+});
+
+const modeEl = byId('mode');
+const homeBlocks = { notes: byId('home-notes'), room: byId('home-room') };
 
 let currentView = byId('v-home');
 let cryptoClient = null;
@@ -36,6 +46,12 @@ let installPrompt = null;
 let viewTimer = null;
 let pendingView = null;
 let waitMode = null;
+let sealing = false;
+let opening = false;
+let roomApi = null;
+let homeMode = 'notes';
+let homeModeTimer = null;
+let homePending = null;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, RM ? 0 : ms));
 const serverNow = () => Date.now() + (active?.serverOffsetMs ?? 0);
@@ -81,6 +97,65 @@ function go(id) {
 
 function setChest(state) {
   chest.dataset.state = state;
+}
+
+/** Выравнивает ARIA и roving tabindex переключателя режима. */
+function syncModeSwitch() {
+  for (const button of modeEl.querySelectorAll('[data-mode-btn]')) {
+    const activeButton = button.dataset.modeBtn === homeMode;
+    button.setAttribute('aria-checked', String(activeButton));
+    button.tabIndex = activeButton ? 0 : -1;
+  }
+}
+
+/** Доводит незавершённый переход режима главной до конца. */
+function settleHomeMode() {
+  if (homePending) {
+    homePending.from.classList.remove('on', 'out');
+    homePending.from.hidden = true;
+    homePending.to.hidden = false;
+    homePending.to.classList.add('on');
+    homePending = null;
+  }
+  if (homeModeTimer !== null) {
+    clearTimeout(homeModeTimer);
+    homeModeTimer = null;
+  }
+}
+
+/**
+ * Переключает блок главной «Записка | Диалог» с той же анимацией, что у экранов.
+ *
+ * @param {string} next - 'notes' или 'room'.
+ */
+function setHomeMode(next) {
+  if (next !== 'notes' && next !== 'room') return;
+  settleHomeMode();
+  if (next === homeMode) {
+    syncModeSwitch();
+    return;
+  }
+  const from = homeBlocks[homeMode];
+  const to = homeBlocks[next];
+  homeMode = next;
+  modeEl.dataset.mode = next;
+  syncModeSwitch();
+  roomApi?.onHomeMode?.(next);
+  from.classList.add('out');
+  homePending = { from, to };
+  homeModeTimer = setTimeout(
+    () => {
+      const pending = homePending;
+      homePending = null;
+      homeModeTimer = null;
+      if (!pending) return;
+      pending.from.classList.remove('on', 'out');
+      pending.from.hidden = true;
+      pending.to.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => pending.to.classList.add('on')));
+    },
+    RM ? 0 : 200,
+  );
 }
 
 function buzz(delay = 0) {
@@ -138,7 +213,9 @@ async function getWordSet(lang) {
 }
 
 function getCrypto() {
-  if (!cryptoClient) cryptoClient = new CryptoClient();
+  // Упавший или зависший воркер не переиспользуем: новый клиент даст понятную
+  // ошибку вместо экрана ожидания, который висит до перезагрузки страницы.
+  if (!cryptoClient || cryptoClient.dead) cryptoClient = new CryptoClient();
   return cryptoClient;
 }
 
@@ -359,7 +436,9 @@ async function createWithRecovery(sealed) {
         revokeHash: sealed.revokeHash,
       });
     } catch (error) {
-      if (error instanceof ApiError) throw error;
+      // Ответ сервера (4xx/5xx) повторять незачем; сетевая ошибка — в том числе
+      // ApiError(0) от таймаута или обрыва — проверяется через status по токену.
+      if (error instanceof ApiError && error.status !== 0) throw error;
       lastError = error;
 
       try {
@@ -376,6 +455,9 @@ async function createWithRecovery(sealed) {
 }
 
 async function handleSeal() {
+  // Повторный клик, пока идёт запечатывание, игнорируем: иначе на сервере
+  // появится вторая запись, а экраны перекроют друг друга.
+  if (sealing) return;
   if (!navigator.onLine) {
     go('v-offline');
     return;
@@ -383,10 +465,12 @@ async function handleSeal() {
 
   const text = textarea.value;
   if (!text) return;
+  sealing = true;
 
   const lang = wordLang();
   const started = Date.now();
   waitMode = 'seal';
+  byId('v-wait').dataset.art = 'note';
   byId('wt').textContent = t('wait.sealTitle');
   byId('ws').textContent = t('wait.sealText');
   go('v-wait');
@@ -436,6 +520,8 @@ async function handleSeal() {
     } else {
       toast(t('toasts.sealFailed'));
     }
+  } finally {
+    sealing = false;
   }
 }
 
@@ -456,114 +542,7 @@ async function handleDelete() {
   }
 }
 
-function updateHint() {
-  const values = inputs.map((input) => normalizeWord(input.value));
-  const count = values.filter(Boolean).length;
-  const script = detectPhraseScript(values);
-  const allFilled = count === WORDS_COUNT;
-  const allOk = slots.every((slot) => slot.classList.contains('ok'));
-
-  let text = t('recv.filled', { count, total: WORDS_COUNT });
-  if (allFilled) {
-    if (script === 'mixed') text = t('recv.mixed');
-    else if (script === 'invalid') text = t('recv.invalid');
-    else if (script === 'ru') text = t('recv.detectedRu');
-    else if (script === 'en') text = t('recv.detectedEn');
-  }
-
-  const hint = byId('hint');
-  hint.textContent = text;
-  hint.classList.toggle('bad', allFilled && (script === 'mixed' || script === 'invalid'));
-  byId('open').disabled = !(allFilled && allOk && (script === 'ru' || script === 'en'));
-}
-
-function clearSlots() {
-  inputs.forEach((input, index) => {
-    input.value = '';
-    slots[index].classList.remove('ok', 'bad', 'fill');
-    slots[index].firstElementChild.textContent = String(index + 1);
-  });
-  updateHint();
-}
-
-/**
- * Проверяет слово в слоте по списку его алфавита.
- * После ожидания сверяет значение: быстрый ввод не должен перебивать результат.
- *
- * @param {number} index
- * @param {boolean} [final]
- */
-async function markSlot(index, final = false) {
-  const input = inputs[index];
-  const value = normalizeWord(input.value);
-  const script = detectWordScript(value);
-  let known = false;
-
-  if (value && (script === 'ru' || script === 'en')) {
-    try {
-      const set = await getWordSet(script);
-      if (normalizeWord(input.value) !== value) return;
-      known = set.has(value);
-    } catch {
-      if (normalizeWord(input.value) !== value) return;
-    }
-  }
-
-  slots[index].classList.toggle('ok', known);
-  slots[index].classList.toggle('bad', Boolean(final && value && !known));
-  slots[index].firstElementChild.textContent = known ? '✓' : String(index + 1);
-  updateHint();
-}
-
-function splitWords(text) {
-  return text
-    .split(/[\s,.;:\-–—]+/u)
-    .map(normalizeWord)
-    .filter(Boolean);
-}
-
-/**
- * Раскладывает слова из вставки по слотам. Если слов больше пяти,
- * берутся только слова из списка определённого языка.
- *
- * @param {string} text
- * @param {number} [from]
- */
-async function fillSlots(text, from = 0) {
-  const tokens = splitWords(text);
-  if (tokens.length === 0) return;
-
-  const script = detectPhraseScript(tokens);
-  let known = [];
-  if (script === 'ru' || script === 'en') {
-    try {
-      const set = await getWordSet(script);
-      known = tokens.filter((word) => set.has(word));
-    } catch {
-      known = [];
-    }
-  }
-
-  const chosen = (known.length > 0 ? known : tokens).slice(0, WORDS_COUNT - from);
-  if (chosen.length === 0) return;
-
-  if (from === 0) clearSlots();
-
-  for (const [offset, word] of chosen.entries()) {
-    const index = from + offset;
-    inputs[index].value = word;
-    slots[index].classList.remove('fill');
-    void slots[index].offsetWidth;
-    slots[index].style.setProperty('--d', `${RM ? 0 : offset * 110}ms`);
-    slots[index].classList.add('fill');
-    await markSlot(index);
-  }
-
-  updateHint();
-  const next = from + chosen.length;
-  if (next < WORDS_COUNT) inputs[next].focus();
-  else document.activeElement?.blur();
-}
+/* Пять слотов вынесены в slots.js: общий модуль для записки и входа в комнату. */
 
 function showSlow(seconds) {
   clearInterval(countdownTimer);
@@ -588,91 +567,91 @@ function showSlow(seconds) {
 }
 
 async function handleOpen() {
-  if (!navigator.onLine) {
-    go('v-offline');
-    return;
-  }
-
-  const values = inputs.map((input) => normalizeWord(input.value));
-  const script = detectPhraseScript(values);
-  if (script !== 'ru' && script !== 'en') {
-    updateHint();
-    toast(t('toasts.wordLanguage'));
-    return;
-  }
-
-  let wordSet;
+  // Двойной клик «Открыть» не должен слать второй /open: записка одноразовая,
+  // и гонка двух запросов теряет сообщение. Флаг держим до конца операции.
+  if (opening) return;
+  opening = true;
   try {
-    wordSet = await getWordSet(script);
-  } catch {
-    toast(t('toasts.wordsFailed'));
-    return;
-  }
-  if (!values.every((word) => wordSet.has(word))) {
-    updateHint();
-    return;
-  }
-
-  const phrase = values.join(' ');
-
-  const started = Date.now();
-  waitMode = 'open';
-  byId('wt').textContent = t('wait.openTitle');
-  byId('ws').textContent = t('wait.openText');
-  go('v-wait');
-  setChest('opening');
-  buzz(900);
-
-  try {
-    const prepared = await getCrypto().prepare(phrase);
-    const blob = await openSecret(prepared.address);
-    const text = await getCrypto().unseal(phrase, blob);
-    await sleep(Math.max(0, WAIT_OPEN_MS - (Date.now() - started)));
-
-    clearSlots();
-    byId('out').textContent = text;
-    setChest('opened');
-    go('v-opened');
-    waitMode = null;
-  } catch (error) {
-    waitMode = null;
-    if (handleCryptoFailure(error)) return;
-
-    if (error instanceof ApiError && error.status === 429) {
-      showSlow(error.retryAfter);
+    if (!navigator.onLine) {
+      go('v-offline');
       return;
     }
-    if (error?.code === 'notfound') {
-      // Не раскрываем ошибку раньше времени: успешное открытие и
-      // «не найдено» должны занимать одинаковую церемонию.
+
+    const { values, script } = recvSlots.readState();
+    if (script !== 'ru' && script !== 'en') {
+      recvSlots.update();
+      toast(t('toasts.wordLanguage'));
+      return;
+    }
+
+    let wordSet;
+    try {
+      wordSet = await getWordSet(script);
+    } catch {
+      toast(t('toasts.wordsFailed'));
+      return;
+    }
+    if (!values.every((word) => wordSet.has(word))) {
+      recvSlots.update();
+      return;
+    }
+
+    const phrase = values.join(' ');
+
+    const started = Date.now();
+    waitMode = 'open';
+    byId('v-wait').dataset.art = 'note';
+    byId('wt').textContent = t('wait.openTitle');
+    byId('ws').textContent = t('wait.openText');
+    go('v-wait');
+    setChest('opening');
+    buzz(900);
+
+    try {
+      const prepared = await getCrypto().prepare(phrase);
+      const blob = await openSecret(prepared.address);
+      const text = await getCrypto().unseal(phrase, blob);
       await sleep(Math.max(0, WAIT_OPEN_MS - (Date.now() - started)));
-      setChest('notfound');
-      go('v-nf');
-      return;
-    }
 
-    setChest('idle');
-    go('v-recv');
-    toast(
-      error instanceof ApiError && error.status === 0
-        ? t('toasts.noConnection')
-        : t('toasts.openFailed'),
-    );
+      recvSlots.clear();
+      byId('out').textContent = text;
+      setChest('opened');
+      go('v-opened');
+      waitMode = null;
+    } catch (error) {
+      waitMode = null;
+      if (handleCryptoFailure(error)) return;
+
+      if (error instanceof ApiError && error.status === 429) {
+        showSlow(error.retryAfter);
+        return;
+      }
+      if (error?.code === 'notfound') {
+        // Не раскрываем ошибку раньше времени: успешное открытие и
+        // «не найдено» должны занимать одинаковую церемонию.
+        await sleep(Math.max(0, WAIT_OPEN_MS - (Date.now() - started)));
+        setChest('notfound');
+        go('v-nf');
+        return;
+      }
+
+      setChest('idle');
+      go('v-recv');
+      toast(
+        error instanceof ApiError && error.status === 0
+          ? t('toasts.noConnection')
+          : t('toasts.openFailed'),
+      );
+    }
+  } finally {
+    opening = false;
   }
 }
 
 async function handlePasteButton() {
-  try {
-    const text = await navigator.clipboard.readText();
-    if (!text) {
-      toast(t('toasts.clipboardEmpty'));
-      return;
-    }
-    await fillSlots(text);
-  } catch {
-    inputs[0].focus();
-    toast(t('toasts.pasteHint'));
-  }
+  const result = await recvSlots.pasteFromClipboard();
+  if (result === 'empty') toast(t('toasts.clipboardEmpty'));
+  else if (result === 'denied') toast(t('toasts.pasteHint'));
 }
 
 function copyWords() {
@@ -683,12 +662,23 @@ function copyWords() {
 
 function resetAfterLeave() {
   setChest('idle');
-  clearSlots();
+  recvSlots.clear();
   stopPolling();
   clearTimeout(expiryTimer);
 }
 
 function bindEvents() {
+  modeEl.querySelectorAll('[data-mode-btn]').forEach((button) => {
+    button.addEventListener('click', () => setHomeMode(button.dataset.modeBtn));
+  });
+  modeEl.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const next = homeMode === 'notes' ? 'room' : 'notes';
+    setHomeMode(next);
+    modeEl.querySelector(`[data-mode-btn="${next}"]`)?.focus();
+  });
+
   for (const button of document.querySelectorAll('[data-go]')) {
     button.addEventListener('click', () => {
       const target = button.dataset.go;
@@ -712,9 +702,8 @@ function bindEvents() {
       if (target === 'v-send') warmCrypto(wordLang());
       if (target === 'v-recv') {
         warmCrypto();
-        inputs.forEach((_, index) => void markSlot(index));
-        updateHint();
-        inputs[0].focus();
+        recvSlots.refresh();
+        recvSlots.focusFirst();
       }
       go(target);
     });
@@ -747,29 +736,6 @@ function bindEvents() {
       next.focus();
     });
   }
-
-  inputs.forEach((input, index) => {
-    input.addEventListener('input', () => {
-      const normalized = normalizeWord(input.value);
-      if (normalized !== input.value) input.value = normalized;
-      void markSlot(index);
-    });
-    input.addEventListener('blur', () => void markSlot(index, true));
-    input.addEventListener('keydown', (event) => {
-      if ([' ', ',', ';', 'Enter'].includes(event.key)) {
-        event.preventDefault();
-        void markSlot(index, true);
-        if (index < WORDS_COUNT - 1) inputs[index + 1].focus();
-      } else if (event.key === 'Backspace' && input.value === '' && index > 0) {
-        event.preventDefault();
-        inputs[index - 1].focus();
-      }
-    });
-    input.addEventListener('paste', (event) => {
-      event.preventDefault();
-      void fillSlots(event.clipboardData?.getData('text') ?? '', index === 0 ? 0 : index);
-    });
-  });
 
   byId('paste').addEventListener('click', () => void handlePasteButton());
   byId('open').addEventListener('click', () => void handleOpen());
@@ -819,7 +785,7 @@ function setCurrentYear() {
 /** Обновляет динамические подписи после смены языка. */
 function syncLanguage() {
   updateCounter();
-  updateHint();
+  recvSlots.update();
   warmCrypto(wordLang());
 
   const pill = byId('pill');
@@ -832,6 +798,8 @@ function syncLanguage() {
     byId('wt').textContent = t(waitMode === 'seal' ? 'wait.sealTitle' : 'wait.openTitle');
     byId('ws').textContent = t(waitMode === 'seal' ? 'wait.sealText' : 'wait.openText');
   }
+
+  roomApi?.syncLanguage();
 }
 
 async function init() {
@@ -841,10 +809,24 @@ async function init() {
   bindEvents();
   initAboutSheet();
   initDonateSheet();
+  roomApi = initRoom({
+    go,
+    setChest,
+    buzz,
+    copyText,
+    getCrypto,
+    getWordSet,
+    handleCryptoFailure,
+    warmCrypto,
+    wordLang,
+    reducedMotion: RM,
+    sleep,
+  });
+  syncModeSwitch();
   setCurrentYear();
   updateCounter();
   setTtl('24h');
-  clearSlots();
+  recvSlots.clear();
   restoreActive();
 
   if ('serviceWorker' in navigator) {
@@ -855,12 +837,16 @@ async function init() {
   if (!result.ok) {
     byId('to-send').disabled = true;
     byId('to-recv').disabled = true;
+    byId('room-new').disabled = true;
+    byId('room-join').disabled = true;
     go('v-unsupported');
     return;
   }
 
   byId('to-send').disabled = false;
   byId('to-recv').disabled = false;
+  byId('room-new').disabled = false;
+  byId('room-join').disabled = false;
 }
 
 void init();

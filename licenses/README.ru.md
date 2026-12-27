@@ -1,6 +1,6 @@
 # Лицензии сторонних компонентов
 
-[English](README.md) · **Русский**
+<img src="../docs/flags/en.svg" width="18" height="12" alt=""> [English](README.md) <img src="../docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
 Здесь собраны полные тексты лицензий основных сторонних компонентов для релизных артефактов. Сводная таблица — в [`../THIRD_PARTY_NOTICES.ru.md`](../THIRD_PARTY_NOTICES.ru.md).
 

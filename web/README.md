@@ -1,12 +1,13 @@
 # web/
 
-English · [Русский](README.ru.md)
+<img src="../docs/flags/en.svg" width="18" height="12" alt=""> **English** <img src="../docs/flags/ru.svg" width="18" height="12" alt=""> [Русский](README.ru.md)
 
 v1 frontend: vanilla JavaScript, ES modules, no external CDNs.
 
 - `index.html`, `about.html`, `offline.html` — screens from `design/prototype.html`; `about.html` remains a fallback page for direct links; `index.html` holds the SVG sprite of action icons (`i-*`) and the 32/18 brand;
 - `css/tokens.css`, `css/app.css` — design package; `css/fonts.css` — local Unbounded/Onest (OFL), `css/extra.css` — new service states and the "How it works" sheet;
-- `js/app.js` — interface and flows; `js/crypto-worker.js` — Argon2id, KDF, XChaCha20-Poly1305; `js/protocol.js` — shared v1 constants;
+- `js/app.js` — interface and flows; `js/crypto-worker.js` — Argon2id, KDF, XChaCha20-Poly1305; `js/room-crypto.js` — room frame v2, per-turn keys, AD `FWROOM01`; `js/protocol.js` — shared v1 constants and `ROOM_*` (v2.0.0);
+- `js/room.js` — Dialogue room flows (creation, joining by words, long-poll, statuses, timer, closing, return to the room); `js/slots.js` — shared five word slots for the note and room join (including mobile paste without a `paste` event);
 - `js/sheet.js` — shared modal sheet controller (focus trap, Esc, focus restore, `inert`/`aria-hidden`, `body.no-scroll`); `js/about-sheet.js` — loads text from `about.html` into the sheet; `js/donate-sheet.js` — tabs, arrows, QR and address copying; `js/donate-data.js` — generated data;
 - `js/clipboard.js` — shared copy with fallback; `js/toast.js` — shared `#toast`;
 - `js/api.js`, `js/storage.js`, `js/device-check.js`, `js/worker-client.js` — API, localStorage, capability check and the worker wrapper;

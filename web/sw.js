@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Меняй версию при любом изменении файлов SHELL: иначе PWA останется на старом кэше.
-const CACHE = 'fivewords-shell-v15';
+const CACHE = 'fivewords-shell-v36';
 const SHELL = [
   '/',
   '/index.html',
@@ -24,6 +24,9 @@ const SHELL = [
   '/js/device-check.js',
   '/js/worker-client.js',
   '/js/crypto-worker.js',
+  '/js/room-crypto.js',
+  '/js/room.js',
+  '/js/slots.js',
   '/js/protocol.js',
   '/js/i18n.js',
   '/js/page-i18n.js',
@@ -78,8 +81,16 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(async () => {
-        const cached = await caches.match('/index.html');
-        return cached ?? caches.match('/offline.html');
+        // Офлайн: сначала кэш этого же адреса (например, /about.html), затем
+        // главная — только для корня, для остальных путей — «Нужен интернет».
+        const cached = await caches.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (url.pathname === '/' || url.pathname === '/index.html') {
+          const index = await caches.match('/index.html');
+          if (index) return index;
+        }
+        const offline = await caches.match('/offline.html');
+        return offline ?? caches.match('/index.html');
       }),
     );
     return;

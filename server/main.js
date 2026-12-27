@@ -8,6 +8,7 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPool } from './db.js';
 import { DEFAULT_RATE_LIMITS, RateLimiter } from './rate-limit.js';
+import { RoomRegistry } from './room-registry.js';
 import { SecretStore } from './secret-store.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,11 +36,16 @@ try {
 }
 
 const store = new SecretStore(pool, { maxSecrets: config.maxSecrets });
+const roomRegistry = new RoomRegistry({
+  maxRooms: config.maxRooms,
+  maxWaiters: config.maxRoomWaiters,
+});
 const app = buildApp({
   logger: { level: 'info' },
   trustProxy: config.trustProxy,
   appLang: config.appLang,
   store,
+  roomRegistry,
   rateLimiter: new RateLimiter(DEFAULT_RATE_LIMITS),
   serverSecret: config.serverSecret,
 });
@@ -56,6 +62,8 @@ let shuttingDown = false;
 async function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
+  // Сначала завершаем long-poll ожидания комнат, чтобы app.close() не ждал 25 с.
+  roomRegistry.destroy();
   await app.close();
   await pool.end();
 }

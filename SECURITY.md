@@ -1,10 +1,10 @@
 # Security Policy
 
-English · [Русский](SECURITY.ru.md)
+<img src="docs/flags/en.svg" width="18" height="12" alt=""> **English** <img src="docs/flags/ru.svg" width="18" height="12" alt=""> [Русский](SECURITY.ru.md)
 
 ## Supported versions
 
-The current version is v1.2.0; security fixes go to the `main` branch and the latest release.
+The current version is v2.0.0; security fixes go to the `main` branch and the latest release.
 
 ## Reporting a vulnerability
 

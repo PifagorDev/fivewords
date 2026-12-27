@@ -55,6 +55,50 @@ test('тело запроса больше лимита отклоняется �
   assert.equal(response.statusCode, 413);
 });
 
+test('неизвестный адрес: браузеру HTML-страница 404, API и остальным — JSON', async (t) => {
+  const app = buildTestApp();
+  t.after(async () => {
+    await app.close();
+  });
+
+  const html = await app.inject({
+    method: 'GET',
+    url: '/nope',
+    headers: { accept: 'text/html,application/xhtml+xml' },
+  });
+  assert.equal(html.statusCode, 404);
+  assert.match(html.headers['content-type'], /^text\/html/u);
+  assert.match(html.headers['cache-control'], /no-cache/u);
+  assert.ok(html.headers['content-security-policy']);
+  assert.match(html.body, /data-default-lang="ru"/u);
+  assert.match(html.body, /data-i18n="notFoundPage\.title"/u);
+
+  const json = await app.inject({ method: 'GET', url: '/nope' });
+  assert.equal(json.statusCode, 404);
+  assert.deepEqual(json.json(), { error: 'not_found' });
+
+  // API отвечает JSON даже браузеру.
+  const api = await app.inject({
+    method: 'GET',
+    url: '/api/v1/unknown',
+    headers: { accept: 'text/html' },
+  });
+  assert.equal(api.statusCode, 404);
+  assert.deepEqual(api.json(), { error: 'not_found' });
+
+  const enApp = buildTestApp({ appLang: 'en' });
+  t.after(async () => {
+    await enApp.close();
+  });
+  const enHtml = await enApp.inject({
+    method: 'GET',
+    url: '/nope',
+    headers: { accept: 'text/html' },
+  });
+  assert.equal(enHtml.statusCode, 404);
+  assert.match(enHtml.body, /data-default-lang="en"/u);
+});
+
 test('язык экземпляра по умолчанию передаётся в HTML как data-default-lang', async (t) => {
   const enApp = buildTestApp({ appLang: 'en' });
   t.after(async () => {

@@ -360,3 +360,47 @@ a.btn {
   outline: 2px solid var(--a1);
   outline-offset: 2px;
 }
+
+/* Версия в подвале: тихая приглушённая подпись «Релиз v2.0.0» (сверяется с package.json тестом). */
+.foot-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--mut);
+  font:
+    500 12px/1 'Onest',
+    system-ui,
+    sans-serif;
+}
+.ver {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 1px;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  font: inherit;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.ver:hover {
+  color: var(--text);
+}
+.ver:focus-visible {
+  outline: 2px solid var(--a1);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+/* Кнопка-иконка копирования кода в карточке комнаты: тише основной иконки. */
+.msg-copy .btn-icon {
+  opacity: 0.85;
+}
+.msg-copy:hover .btn-icon {
+  opacity: 1;
+}
+/* Слоты и подсказка в экране входа в комнату не должны растягиваться. */
+#v-room-join .recv-hint {
+  margin-top: -4px;
+}
