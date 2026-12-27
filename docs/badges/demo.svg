@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="129" height="20" role="img" aria-label="demo: fivewords.dev">
+  <title>demo: fivewords.dev</title>
+  <g shape-rendering="crispEdges">
+    <rect width="42" height="20" fill="#0b1f33"/>
+    <rect x="42" width="87" height="20" fill="#4ade9a"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <text x="210" y="140" transform="scale(.1)">demo</text>
+    <text x="855" y="140" transform="scale(.1)">fivewords.dev</text>
+  </g>
+</svg>

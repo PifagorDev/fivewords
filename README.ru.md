@@ -7,12 +7,12 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-22d3c5?style=flat-square&labelColor=0b1f33" alt="Лицензия: AGPL-3.0-only"></a>
+  <a href="LICENSE"><img src="docs/badges/license.svg" alt="Лицензия: AGPL-3.0-only"></a>
   <a href="https://github.com/PifagorDev/fivewords/actions/workflows/ci.yml"><img src="https://github.com/PifagorDev/fivewords/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <img src="https://img.shields.io/badge/node-22%20%7C%2024%20%7C%2026-3b8cff?style=flat-square&labelColor=0b1f33&logo=node.js&logoColor=white" alt="Node 22 | 24 | 26">
-  <img src="https://img.shields.io/badge/PWA-ready-14b8c4?style=flat-square&labelColor=0b1f33" alt="PWA">
-  <a href="https://fivewords.dev"><img src="https://img.shields.io/badge/demo-fivewords.dev-4ade9a?style=flat-square&labelColor=0b1f33" alt="Живое демо"></a>
-  <a href="https://github.com/PifagorDev/fivewords/releases"><img src="https://img.shields.io/badge/release-v2.0.1-22d3c5?style=flat-square&labelColor=0b1f33" alt="Релиз"></a>
+  <img src="docs/badges/node.svg" alt="Node 22 | 24 | 26">
+  <img src="docs/badges/pwa.svg" alt="PWA">
+  <a href="https://fivewords.dev"><img src="docs/badges/demo.svg" alt="Живое демо"></a>
+  <a href="https://github.com/PifagorDev/fivewords/releases"><img src="docs/badges/release.svg" alt="Релиз"></a>
 </p>
 
 # Пять слов

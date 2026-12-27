@@ -25,6 +25,7 @@
 - **LDNOOBW (List of Dirty… Bad Words)** — основа `words/blocklist-en.txt`; CC BY 4.0; `words/en/LICENSE-LDNOOBW-CC-BY-4.0.txt`.
 
 - **Списки слов `ru.txt`, `en.txt` и выборки** — `words/`; CC BY-SA 4.0; производные данные; `words/LICENSE`.
+- **Simple Icons** — глиф Node.js в `docs/badges/node.svg`; CC0 1.0; https://simpleicons.org.
 
 - **qrcode** — 1.5.4, dev/built; MIT; только сборка QR; `licenses/qrcode-MIT.txt`.
 

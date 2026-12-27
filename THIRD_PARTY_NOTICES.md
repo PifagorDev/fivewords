@@ -25,6 +25,7 @@ The project is distributed under `AGPL-3.0-only` (see [`LICENSE`](LICENSE) and [
 - **LDNOOBW (List of Dirty… Bad Words)** — base for `words/blocklist-en.txt`; CC BY 4.0; `words/en/LICENSE-LDNOOBW-CC-BY-4.0.txt`.
 
 - **Word lists `ru.txt`, `en.txt` and samples** — `words/`; CC BY-SA 4.0; derived data; `words/LICENSE`.
+- **Simple Icons** — the Node.js glyph in `docs/badges/node.svg`; CC0 1.0; https://simpleicons.org.
 
 - **qrcode** — 1.5.4, dev/build; MIT; QR generation only; `licenses/qrcode-MIT.txt`.
 
