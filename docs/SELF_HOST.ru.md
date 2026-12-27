@@ -29,14 +29,14 @@
 Установка из GitHub Release одной строкой (скачивание → проверка SHA-256 → запуск мастера):
 
 ```bash
-curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
+curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
 ```
 
 ```bash
 sudo bash install.sh                                   # интерактивный мастер: спросит домен и email
 sudo bash install.sh --domain example.com --email admin@example.com
 sudo bash install.sh --dry-run --domain example.com    # только проверки и план, без изменений
-sudo bash install.sh --update --source /root/fivewords-2.0.0.tar.gz
+sudo bash install.sh --update --source /root/fivewords-2.0.1.tar.gz
 sudo bash install.sh --uninstall --keep-db             # или --drop-db
 ```
 
@@ -364,19 +364,19 @@ ss -ltnp | grep 3000
 
 Если установка сделана через `install.sh`, используйте `/usr/local/sbin/fivewords-install --update` и `--uninstall` (раздел 0). Команды ниже — для ручной установки.
 
-### Обновление до 2.0.0
+### Обновление до 2.0.1
 
-У установки 1.2.0 своя копия установщика закреплена на архиве v1.2.0, поэтому для перехода на 2.0.0 используйте установщик v2.0.0 (способ A):
+У установки 1.2.0 своя копия установщика закреплена на архиве v1.2.0, поэтому для перехода на 2.0.x используйте установщик v2.0.1 (способ A):
 
 ```bash
-# A (рекомендуется): релизный установщик v2.0.0 (скачивание → проверка SHA-256 → обновление)
-curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh --update
+# A (рекомендуется): релизный установщик v2.0.1 (скачивание → проверка SHA-256 → обновление)
+curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh --update
 
 # B: установленная копия 1.2.0 с новым архивом — обновляется только приложение
-sudo fivewords-install --update --source /root/fivewords-2.0.0.tar.gz
+sudo fivewords-install --update --source /root/fivewords-2.0.1.tar.gz
 ```
 
-Способ A обновляет всё: приложение, конфиг nginx перерисовывается шаблоном v2.0.0 (TLS 1.2 только ECDHE+AEAD, JSON-ответы на собственные ошибки nginx 400/405/413/414/429, `limit_conn`; прежний файл сохраняется и возвращается, если `nginx -t` не прошёл или обновление откатилось) и копию установщика — `/usr/local/sbin/fivewords-install` становится установщиком v2.0 с закреплённым архивом v2.0.0, а в `install.env` пишется `INSTALLER_VERSION=2.0.0`.
+Способ A обновляет всё: приложение, конфиг nginx перерисовывается шаблоном v2.0.1 (TLS 1.2 только ECDHE+AEAD, JSON-ответы на собственные ошибки nginx 400/405/413/414/429, `limit_conn`; прежний файл сохраняется и возвращается, если `nginx -t` не прошёл или обновление откатилось) и копию установщика — `/usr/local/sbin/fivewords-install` становится установщиком v2.0.1 с закреплённым архивом v2.0.1, а в `install.env` пишется `INSTALLER_VERSION=2.0.1`.
 
 Способ B выполняет код установщика 1.2.0, поэтому обновляет только приложение: конфигурация сайта nginx и `/usr/local/sbin/fivewords-install` остаются от 1.2.0 (в шаблоне v1.2.0 нет ECDHE-only списка для TLS 1.2 и JSON-ответов на собственные ошибки nginx). После B не запускайте `fivewords-install --update` без `--source` — старая копия закреплена на архиве v1.2.0 и вернёт 1.2.0; дозавершите переход способом A.
 

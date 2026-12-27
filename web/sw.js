@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Меняй версию при любом изменении файлов SHELL: иначе PWA останется на старом кэше.
-const CACHE = 'fivewords-shell-v36';
+const CACHE = 'fivewords-shell-v37';
 const SHELL = [
   '/',
   '/index.html',

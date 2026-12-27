@@ -29,14 +29,14 @@ Passwords and `SERVER_SECRET` are never printed to chat and never committed. The
 One-line install from the GitHub Release (download → SHA-256 check → run the wizard):
 
 ```bash
-curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
+curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
 ```
 
 ```bash
 sudo bash install.sh                                   # interactive wizard: asks for domain and email
 sudo bash install.sh --domain example.com --email admin@example.com
 sudo bash install.sh --dry-run --domain example.com    # checks and plan only, no changes
-sudo bash install.sh --update --source /root/fivewords-2.0.0.tar.gz
+sudo bash install.sh --update --source /root/fivewords-2.0.1.tar.gz
 sudo bash install.sh --uninstall --keep-db             # or --drop-db
 ```
 
@@ -364,19 +364,19 @@ Check that swap is off (`swapon --show` is empty). The installation does not dis
 
 If installed via `install.sh`, use `/usr/local/sbin/fivewords-install --update` and `--uninstall` (section 0). The commands below are for manual installations.
 
-### Updating to 2.0.0
+### Updating to 2.0.1
 
-An installation of 1.2.0 keeps its own installer copy pinned to the v1.2.0 archive, so for the move to 2.0.0 use the v2.0.0 installer (way A):
+An installation of 1.2.0 keeps its own installer copy pinned to the v1.2.0 archive, so for the move to 2.0.x use the v2.0.1 installer (way A):
 
 ```bash
-# A (recommended): the release installer of v2.0.0 (download → SHA-256 check → update)
-curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh --update
+# A (recommended): the release installer of v2.0.1 (download → SHA-256 check → update)
+curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh --update
 
 # B: the 1.2.0 installed copy with the new archive — application only
-sudo fivewords-install --update --source /root/fivewords-2.0.0.tar.gz
+sudo fivewords-install --update --source /root/fivewords-2.0.1.tar.gz
 ```
 
-Way A updates everything: the application, the nginx site re-rendered from the v2.0.0 template (TLS 1.2 ECDHE+AEAD only, JSON answers for nginx's own 400/405/413/414/429 errors, `limit_conn`; the previous file is kept and restored if `nginx -t` fails or the update rolls back), and the installer copy — `/usr/local/sbin/fivewords-install` becomes the v2.0 installer with the v2.0.0 archive pinned and `INSTALLER_VERSION=2.0.0` is written to `install.env`.
+Way A updates everything: the application, the nginx site re-rendered from the v2.0.1 template (TLS 1.2 ECDHE+AEAD only, JSON answers for nginx's own 400/405/413/414/429 errors, `limit_conn`; the previous file is kept and restored if `nginx -t` fails or the update rolls back), and the installer copy — `/usr/local/sbin/fivewords-install` becomes the v2.0.1 installer with the v2.0.1 archive pinned and `INSTALLER_VERSION=2.0.1` is written to `install.env`.
 
 Way B runs the installer code of 1.2.0, so it updates the application only: the nginx site configuration and `/usr/local/sbin/fivewords-install` stay from 1.2.0 (the v1.2.0 template has no ECDHE-only TLS 1.2 list and no JSON answers for nginx's own errors). Do not run `fivewords-install --update` without `--source` afterwards — the old copy is pinned to the v1.2.0 archive and would put 1.2.0 back; finish the move with way A.
 

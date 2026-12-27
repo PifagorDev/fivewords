@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const { version: APP_VERSION } = JSON.parse(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+);
+const VERSION_RE = new RegExp(`v${APP_VERSION.replace(/\./gu, '\\.')}`, 'u');
 
 const SECRET_TEXT = 'тестовый секрет 123';
 
@@ -95,7 +101,7 @@ test('отправка и получение секрета без ошибок 
   expect(swState).toBe('activated');
 
   const apiCached = await page.evaluate(async () => {
-    const cache = await caches.open('fivewords-shell-v36');
+    const cache = await caches.open('fivewords-shell-v37');
     const requests = await cache.keys();
     return requests.some((request) => new URL(request.url).pathname.startsWith('/api/'));
   });
@@ -303,11 +309,11 @@ test('доступные имена кнопок языка и ссылки ре
   await expect(page.locator('#to-send')).toBeEnabled({ timeout: 20_000 });
   await expect(page.locator('[data-lang-switch="ru"]')).toHaveAttribute('aria-label', /RU/u);
   await expect(page.locator('[data-lang-switch="en"]')).toHaveAttribute('aria-label', /EN/u);
-  await expect(page.locator('a.ver')).toHaveAttribute('aria-label', /v2\.0\.0/u);
+  await expect(page.locator('a.ver')).toHaveAttribute('aria-label', VERSION_RE);
 
   await page.goto('/about.html');
   await expect(page.locator('[data-lang-switch="ru"]')).toHaveAttribute('aria-label', /RU/u);
-  await expect(page.locator('a.ver')).toHaveAttribute('aria-label', /v2\.0\.0/u);
+  await expect(page.locator('a.ver')).toHaveAttribute('aria-label', VERSION_RE);
 });
 
 test('неизвестный адрес отдаёт HTML-страницу 404 со ссылкой на главную', async ({ page }) => {

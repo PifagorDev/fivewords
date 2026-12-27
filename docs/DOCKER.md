@@ -25,7 +25,7 @@ Docker itself is not installed by our scripts: use the official Docker Engine in
 ## Quick start
 
 ```bash
-git clone --depth 1 --branch v2.0.0 https://github.com/PifagorDev/fivewords.git
+git clone --depth 1 --branch v2.0.1 https://github.com/PifagorDev/fivewords.git
 cd fivewords
 ./deploy/docker/up.sh secret.example.com
 ```
@@ -98,13 +98,13 @@ git pull
 
 `up.sh` rebuilds the app image (`docker compose up -d --build --wait`). `deploy/schema.sql` is applied only on the first database initialization (`CREATE TABLE IF NOT EXISTS`); an existing volume is not re-migrated — a future migration release will document its own steps. Secrets, database data and certificates are kept. Use `--branch vX.Y.Z` (or a tag checkout) for reproducible versions.
 
-### Updating to 2.0.0
+### Updating to 2.0.1
 
 From any 1.x installation the schema, the note API and `.env` do not change. Check out the release tag and run `up.sh` again:
 
 ```bash
 git fetch --tags
-git checkout v2.0.0
+git checkout v2.0.1
 ./deploy/docker/up.sh secret.example.com
 ```
 

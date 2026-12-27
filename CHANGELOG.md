@@ -4,6 +4,17 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Dates are added at release time.
 
+## [2.0.1] — 27.12.2026
+
+### Security
+
+- **Fastify 5.12.10.** Updated `fastify` from 5.12.9 to 5.12.10, which fixes GHSA-7qrp-hgc9-5878 / CVE-2026-154395 (denial of service via stream payloads leaked after an HTTP/2 stream reset). The flaw only triggers when Fastify runs with `http2: true`; Five Words does not enable HTTP/2 on Fastify (TLS is terminated by nginx or Caddy, and the application receives HTTP/1.1), so it was not exploitable here. Updated as a precaution; no application logic, API, protocol, database or UI layout changes.
+
+### Changed
+
+- The footer version chip on the main page and the About page now shows `v2.0.1` and links to the v2.0.1 GitHub Release; the `footer.releaseAria` locale string follows it and the service worker shell cache is bumped to `fivewords-shell-v37`.
+- Development dependencies: `prettier` 3.10.2 → 3.10.3, `@playwright/test` 1.66.0 → 1.66.1 (tools only; no runtime effect).
+
 ## [2.0.0] — 26.12.2026
 
 ### Added

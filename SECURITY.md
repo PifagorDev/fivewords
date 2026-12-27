@@ -4,7 +4,7 @@
 
 ## Supported versions
 
-The current version is v2.0.0; security fixes go to the `main` branch and the latest release.
+The current version is v2.0.1; security fixes go to the `main` branch and the latest release.
 
 ## Reporting a vulnerability
 

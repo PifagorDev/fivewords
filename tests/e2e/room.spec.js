@@ -748,7 +748,7 @@ test('в сети нет открытого текста и слов; CSP и в�
       timeout: 15_000,
     });
     const cached = await page.evaluate(async () => {
-      const cache = await caches.open('fivewords-shell-v36');
+      const cache = await caches.open('fivewords-shell-v37');
       const keys = await cache.keys();
       return keys.map((request) => new URL(request.url).pathname);
     });

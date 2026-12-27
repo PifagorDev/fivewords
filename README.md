@@ -113,29 +113,29 @@ Five Words runs as one bilingual instance on your own server. Two supported ways
 ### Docker (recommended; works next to existing services)
 
 ```bash
-git clone --depth 1 --branch v2.0.0 https://github.com/PifagorDev/fivewords.git
+git clone --depth 1 --branch v2.0.1 https://github.com/PifagorDev/fivewords.git
 cd fivewords
 ./deploy/docker/up.sh secret.example.com
 ```
 
 `up.sh` detects the mode from ports 80/443. If they are free, it starts the app, MariaDB 11.4, and Caddy, which obtains and renews a Let's Encrypt certificate automatically. If they are busy (an existing reverse proxy), it starts the app and MariaDB only, publishes the app on `127.0.0.1:3000` (or the next free port in 3000–3020), saves ready snippets with your domain filled in to `.fivewords-snippets/`, and prints them for nginx, Caddy, and Traefik — your proxy configuration is never edited; on a host with nginx and certbot, `sudo ./deploy/docker/up.sh secret.example.com --setup-nginx` can also add its own nginx site file automatically (with `nginx -t` and rollback on failure). Secrets are generated once into `.env` (0600) and never printed; data lives in named volumes. Stop with `./deploy/docker/up.sh --down` (add `--volumes` to delete the database and certificates). Full guide and examples: **[docs/DOCKER.md](docs/DOCKER.md)**.
 
-### One-command installer (v2.0.0, clean VPS)
+### One-command installer (v2.0.1, clean VPS)
 
 Download the installer, verify its SHA-256, and run it:
 
 ```bash
-curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
+curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
 ```
 
 The interactive installer asks for your domain and an optional Let's Encrypt email, shows a summary, and asks for confirmation before changing anything. It installs Node.js 26.14.0 (pinned and verified by SHA-256), MariaDB 11.4, nginx, a Let's Encrypt certificate, a hardened systemd service, and firewall rules; generates random secrets without printing them; and verifies the site, API, headers, database privileges, and logs. The release archive is downloaded by the installer and verified against a pinned SHA-256. Manage the installation later with `sudo fivewords-install --update` and `sudo fivewords-install --uninstall`. The installer source is [`deploy/install.sh`](deploy/install.sh) — it requires `--source` when run from a source checkout; the pinned release asset does not.
 
-The v2.0.0 installer and Docker deployment were accepted on Ubuntu 22.04 and 24.04 x86_64 (clean install, checks, Docker, 1.2.0 → 2.0.0 upgrade, uninstall). Ubuntu 26.04, Debian 12 and Debian 13 were tested with v1.2.0 and were not re-run for v2.0.0; on Debian 13 and Ubuntu 26.04 the installer uses MariaDB 11.8 LTS from the distribution repositories. arm64 is supported by the installer but has not been tested yet.
+The v2.0.0 installer and Docker deployment were accepted on Ubuntu 22.04 and 24.04 x86_64 (clean install, checks, Docker, 1.2.0 → 2.0.0 upgrade, uninstall); v2.0.1 was accepted on Ubuntu 24.04.5 (clean install, Docker turnkey, 2.0.0 → 2.0.1 upgrade). Ubuntu 26.04, Debian 12 and Debian 13 were tested with v1.2.0 and were not re-run for v2.0.x; on Debian 13 and Ubuntu 26.04 the installer uses MariaDB 11.8 LTS from the distribution repositories. arm64 is supported by the installer but has not been tested yet.
 
 ### Updating from 1.2.0
 
-- **Installer:** run the v2.0.0 release `install.sh` with `--update` (the installed 1.2.0 copy stays pinned to its own archive; the v2.0.0 installer updates the application, re-renders the nginx template and updates the installed copy). `.env`, the certificate, the database and notes created before the update are kept; active Dialogue rooms live in RAM and end with the service restart. Details: [docs/SELF_HOST.md](docs/SELF_HOST.md) §10.
-- **Docker:** `git fetch --tags && git checkout v2.0.0 && ./deploy/docker/up.sh secret.example.com` — the app image is rebuilt; `.env`, volumes and certificates are kept; active rooms end with the container restart. Details: [docs/DOCKER.md](docs/DOCKER.md).
+- **Installer:** run the v2.0.1 release `install.sh` with `--update` (the installed 1.2.0 copy stays pinned to its own archive; the v2.0.1 installer updates the application, re-renders the nginx template and updates the installed copy). `.env`, the certificate, the database and notes created before the update are kept; active Dialogue rooms live in RAM and end with the service restart. Details: [docs/SELF_HOST.md](docs/SELF_HOST.md) §10.
+- **Docker:** `git fetch --tags && git checkout v2.0.1 && ./deploy/docker/up.sh secret.example.com` — the app image is rebuilt; `.env`, volumes and certificates are kept; active rooms end with the container restart. Details: [docs/DOCKER.md](docs/DOCKER.md).
 
 The manual step-by-step guide — nginx, Let's Encrypt, MariaDB 11.4/11.8, Node.js, systemd hardening, privacy checks — remains available in **[docs/SELF_HOST.md](docs/SELF_HOST.md)**.
 
@@ -149,7 +149,7 @@ The manual step-by-step guide — nginx, Let's Encrypt, MariaDB 11.4/11.8, Node.
 - Rate limits: notes — 10 creates/min, 30 opens/min, 60 status/delete per minute per IP, 50 000 live records max (`503` + `Retry-After`); rooms — create 10/min, join 30/min, send 30/min, wait 120/min, status/fetch/ack/close 60/min per IP, 16 simultaneous long-polls per IP (/64 for IPv6), `MAX_ROOM_WAITERS` 300 in total, `MAX_ROOMS` 5000 rooms, and nginx `limit_conn` 32 connections per IP.
 - **Security reviews.** Internal security reviews and AI-assisted audits were done for v2.0.0 — see [SECURITY_AUDITS.md](SECURITY_AUDITS.md) for what was reviewed, what was not, and how. No known unfixed Critical, High or Medium issues as of 25.12.2026. This is not an independent audit.
 - Report vulnerabilities privately — see [SECURITY.md](SECURITY.md). Never post words, secrets, or tokens in a public issue.
-- Honest limits: OS clipboard history and a compromised device are outside the threat model; iOS 16+ and Android 10+ are supported (iPhone 7 / iOS 15 and 2 GB Android are not guaranteed); Dialogue rooms live in RAM, last one hour, and are remembered on the device that joined them until the end of that hour (R18). Known limitations of v2.0.0 are listed in [CHANGELOG.md](CHANGELOG.md).
+- Honest limits: OS clipboard history and a compromised device are outside the threat model; iOS 16+ and Android 10+ are supported (iPhone 7 / iOS 15 and 2 GB Android are not guaranteed); Dialogue rooms live in RAM, last one hour, and are remembered on the device that joined them until the end of that hour (R18). Known limitations of v2.0.x are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Tech stack
 
@@ -164,8 +164,8 @@ English is the primary language of the documentation; Russian versions (`*.ru.md
 | [MANIFESTO.md](MANIFESTO.md) | Why the project exists: privacy, five words instead of links, and the principles behind it |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flows, trust boundaries, capacity, and the Dialogue room (§9) |
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Assets, threats, mitigations, residual risks (R1–R19); T19–T20 cover the Dialogue mode |
-| [docs/DOCKER.md](docs/DOCKER.md) | Docker deployment: turnkey mode with Caddy, proxy mode next to an existing proxy, snippets, volumes, updating to 2.0.0 |
-| [docs/SELF_HOST.md](docs/SELF_HOST.md) | One-command installer, manual VPS installation, updating to 2.0.0, load and scaling |
+| [docs/DOCKER.md](docs/DOCKER.md) | Docker deployment: turnkey mode with Caddy, proxy mode next to an existing proxy, snippets, volumes, updating to 2.0.1 |
+| [docs/SELF_HOST.md](docs/SELF_HOST.md) | One-command installer, manual VPS installation, updating to 2.0.1, load and scaling |
 | [PRIVACY.md](PRIVACY.md) | What is stored, for how long, user rights, self-host (notes and room metadata) |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability; contact |
 | [SECURITY_AUDITS.md](SECURITY_AUDITS.md) | Internal security reviews and AI-assisted audits: what was reviewed, what was not, how — summary as of 25.12.2026 |

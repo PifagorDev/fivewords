@@ -33,7 +33,7 @@ if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
   SELF="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/$(basename -- "${BASH_SOURCE[0]}")"
 fi
 
-readonly INSTALLER_VERSION="2.0.0"
+readonly INSTALLER_VERSION="2.0.1"
 
 # --- Закреплённые версии и контрольные суммы ---------------------------------
 # Node.js скачивается с nodejs.org и проверяется по SHA-256 (linux-x64/arm64).
@@ -43,7 +43,7 @@ readonly NODE_SHA256_ARM64="99064162db575e6a4cf77a6c34ea278b41d535808078766ec6eb
 # Релизный архив приложения: URL и SHA-256. Пока публичного релиза нет,
 # SHA-256 нулевой: установка без --source честно откажется работать
 # (fail-closed), а тесты до публикации используют --source.
-readonly SOURCE_URL="https://github.com/PifagorDev/fivewords/releases/download/v2.0.0/fivewords-2.0.0.tar.gz"
+readonly SOURCE_URL="https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/fivewords-2.0.1.tar.gz"
 readonly SOURCE_SHA256_PLACEHOLDER="0000000000000000000000000000000000000000000000000000000000000000"
 readonly SOURCE_SHA256="${SOURCE_SHA256_PLACEHOLDER}"
 # Официальный скрипт репозитория MariaDB: URL и закреплённый SHA-256. Скрипт
@@ -273,7 +273,7 @@ Messages follow the system locale (ru_* → Russian, otherwise English).
 Override with INSTALL_LANG=en|ru; set NO_COLOR=1 to disable colors.
 
 After installation a copy is available as /usr/local/sbin/fivewords-install:
-  sudo fivewords-install --update --source /root/fivewords-2.0.0.tar.gz
+  sudo fivewords-install --update --source /root/fivewords-2.0.1.tar.gz
   sudo fivewords-install --uninstall
 EOF
 }
@@ -312,7 +312,7 @@ usage_ru() {
 Переопределение: INSTALL_LANG=en|ru; цвета отключаются через NO_COLOR=1.
 
 После установки копия скрипта доступна как /usr/local/sbin/fivewords-install:
-  sudo fivewords-install --update --source /root/fivewords-2.0.0.tar.gz
+  sudo fivewords-install --update --source /root/fivewords-2.0.1.tar.gz
   sudo fivewords-install --uninstall
 EOF
 }

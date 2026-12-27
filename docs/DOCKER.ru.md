@@ -25,7 +25,7 @@ Docker наши скрипты не устанавливают: использу
 ## Быстрый старт
 
 ```bash
-git clone --depth 1 --branch v2.0.0 https://github.com/PifagorDev/fivewords.git
+git clone --depth 1 --branch v2.0.1 https://github.com/PifagorDev/fivewords.git
 cd fivewords
 ./deploy/docker/up.sh secret.example.com
 ```
@@ -98,13 +98,13 @@ git pull
 
 `up.sh` пересобирает образ приложения (`docker compose up -d --build --wait`). `deploy/schema.sql` применяется только при первой инициализации базы (`CREATE TABLE IF NOT EXISTS`); существующий том не мигрируется — для будущего релиза с миграцией шаги будут описаны отдельно. Секреты, данные базы и сертификаты сохраняются. Для воспроизводимости используйте `--branch vX.Y.Z` (или checkout тега).
 
-### Обновление до 2.0.0
+### Обновление до 2.0.1
 
 Из любой установки 1.x схема, API записок и `.env` не меняются. Переключитесь на тег релиза и запустите `up.sh` снова:
 
 ```bash
 git fetch --tags
-git checkout v2.0.0
+git checkout v2.0.1
 ./deploy/docker/up.sh secret.example.com
 ```
 
