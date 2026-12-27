@@ -4,6 +4,19 @@
 
 This document is mandatory for `server/`, `web/`, `words/`, `tests/`, `deploy/` and any future modules. The main principle: code should be readable without a spoken explanation, safe by default, and never embarrass us in an external review.
 
+**Contents**
+
+- [1. Language](#1-language)
+- [2. Naming and structure](#2-naming-and-structure)
+- [3. Comments and JSDoc](#3-comments-and-jsdoc)
+- [4. Errors, logs, secrets](#4-errors-logs-secrets)
+- [5. Async and resources](#5-async-and-resources)
+- [6. Tests and checks](#6-tests-and-checks)
+- [7. UI and design](#7-ui-and-design)
+- [8. Documentation](#8-documentation)
+- [9. Definition of Done](#9-definition-of-done)
+- [10. Exceptions](#10-exceptions)
+
 ## 1. Language
 
 - Identifiers, function, class, file and folder names are **English**.
@@ -75,16 +88,27 @@ i++; // increment i
 - No inline styles under the strict CSP; user variables go through `el.style.setProperty`.
 - No external fonts, CDNs, analytics or third-party requests.
 
-## 8. Definition of Done
+## 8. Documentation
+
+Public documentation is part of the product; it is read on a phone as well as on a desktop. The rules apply to the README and to every file in `docs/`, `words/`, `web/`, `design/` and `licenses/`.
+
+- **Two languages, in sync.** English is the primary text; the Russian version (`*.ru.md`) repeats the same structure, numbers, links and images. A change in one language without the other is not committed. Every document starts with the language switcher (`docs/flags/en.svg`, `docs/flags/ru.svg`).
+- **Tables only for short content.** Two columns are always fine; three columns only when every cell is short (about 40–50 characters); four or more columns are not used. Long content — risks, mitigations, reviews, descriptions — goes into a list or a block with a bold lead.
+- **Code blocks.** Commands may be long (they wrap and copy as is). Anything that must keep its width — diagrams, trees, ASCII art — is at most 45–50 characters per line, preferably a vertical chain; no wide frames.
+- **Paragraphs.** One paragraph is one to three sentences (about 400–500 characters at most); a long enumeration becomes a list with a short bold lead.
+- **Contents.** A long reference document (about 150+ lines or 8+ sections) opens with a short list of anchor links (as in the README); the CHANGELOG and the manifesto go without one.
+- **Images.** Local files, `width="100%"`, an `alt` is mandatory; the language flags are 18×12.
+
+## 9. Definition of Done
 
 - [ ] `lint`, `format:check`, `test` are green.
 - [ ] No secrets, no `console.log` in production paths, no junk files.
 - [ ] Identifiers are English, comments/JSDoc descriptions are Russian.
 - [ ] No third-party requests and no CSP violations.
 - [ ] Security invariants are covered by tests or explicitly verified.
-- [ ] README and documentation are updated if behaviour, API or decisions changed.
+- [ ] README and documentation are updated if behaviour, API or decisions changed (both languages, see section 8).
 - [ ] For UI — mobile width, themes, reduced motion checked; for the finish — real devices.
 
-## 9. Exceptions
+## 10. Exceptions
 
 Any deviation from the rules comes with a reason in the commit message or a comment. Silently — never.
