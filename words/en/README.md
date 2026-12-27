@@ -24,7 +24,7 @@ ESDB was generated on 13.12.2026; the file records the revisions `ESDB Git Revis
 - `words/blocklist-en.txt` — 985 words: profanity and sexual terms, violence and weapons, medicine and mental health, addictions, politics and religion, function words, subtitle noise and brands; extended after reviews and remarks;
 - Levenshtein distance ≥ 2 between any two words: **0 pairs** at distance 1, concession (a) was not needed;
 - frequent words first: minimum 689, median 2744 in `en_50k.txt`;
-- lengths: 4 — 458, 5 — 1000, 6 — 1523, 7 — 1759, 8 — 1641, 9 — 1395.
+- lengths: 4 — 457, 5 — 998, 6 — 1522, 7 — 1761, 8 — 1646, 9 — 1392.
 
 ## Build
 
@@ -40,7 +40,7 @@ No network is needed: the sources live in `words/source/en/`. The build is deter
 | File | SHA-256 |
 | --- | --- |
 | `words/en.txt` | `e45248762c3fb065574f940644abec6d64a24e097ac6bf760a6e520fbbd3810a` |
-| `words/blocklist-en.txt` | `209b4b24ce735fc6e21597785529bbbcec56d44595ffbcf95daf8ac1a8f49276` |
+| `words/blocklist-en.txt` | `022c51190882facef1b0a11e8f28759a1fa7e3b8ec539e610423f57b91371bc5` |
 | `words/source/en/scowl60.txt` | `3c45bb8fc1a8078ea0d12be09014f5642b3818a2e09997991ee6805a8ae78f50` |
 | `words/source/en/en_50k.txt` | `5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458` |
 

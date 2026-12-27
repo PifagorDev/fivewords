@@ -2,7 +2,7 @@
 
 <img src="../docs/flags/en.svg" width="18" height="12" alt=""> [English](README.md) <img src="../docs/flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
-Фронтенд v1: чистый JavaScript, ES-модули, без внешних CDN.
+Фронтенд: чистый JavaScript, ES-модули, без внешних CDN.
 
 - `index.html`, `about.html`, `offline.html` — экраны по `design/prototype.html`;
   `about.html` остаётся запасной страницей для прямых ссылок; в `index.html` —

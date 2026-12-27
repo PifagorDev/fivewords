@@ -10,7 +10,7 @@ Two supported ways to install Five Words:
 - **One-command installer** (`deploy/install.sh`) — for a clean VPS dedicated to Five Words: installs Node.js, MariaDB, nginx, HTTPS, firewall and systemd hardening automatically ([docs/SELF_HOST.md](SELF_HOST.md));
 - the same `SELF_HOST.md` also keeps the manual step-by-step guide for full control.
 
-Verified on 15.12.2026 on Ubuntu 22.04.5, Ubuntu 24.04.5, Ubuntu 26.04.1 and Debian 13 (trixie) x86_64 (Docker Engine 29.10.2, Compose v5.8.1): turnkey mode on a clean server (Ubuntu 22.04/24.04/26.04, Debian 13); proxy mode next to an existing nginx + MariaDB (Ubuntu 22.04.5, Debian 13); automatic host nginx setup with `--setup-nginx` on Debian 13 (including rollback on a failed certificate; the existing site and database were not touched).
+Verified on 15.12.2026 on Ubuntu 22.04.5, Ubuntu 24.04.5, Ubuntu 26.04.1 and Debian 13 (trixie) x86_64 (Docker Engine 29.10.2, Compose v5.8.1): turnkey mode on a clean server (Ubuntu 22.04/24.04/26.04, Debian 13); proxy mode next to an existing nginx + MariaDB (Ubuntu 22.04.5, Debian 13); automatic host nginx setup with `--setup-nginx` on Debian 13 (including rollback on a failed certificate; the existing site and database were not touched). The v2.0.0 and v2.0.1 releases were accepted on Ubuntu 24.04.5 x86_64 — clean install, Docker turnkey, upgrades 1.2.0 → 2.0.0 and 2.0.0 → 2.0.1.
 
 ## Requirements
 
@@ -100,7 +100,7 @@ git pull
 
 ### Updating to 2.0.1
 
-From any 1.x installation the schema, the note API and `.env` do not change. Check out the release tag and run `up.sh` again:
+From any 1.x or 2.0.0 installation the schema, the note API and `.env` do not change. Check out the release tag and run `up.sh` again:
 
 ```bash
 git fetch --tags
@@ -112,7 +112,7 @@ The application starts with the Dialogue mode; notes created before the update o
 
 ## Load and scaling (Dialogue mode)
 
-The Dialogue mode uses long-poll (up to 25 s) instead of WebSocket: rooms live in the server's RAM and make no database queries. A room is about 0.5–1 KB, a blob adds 4.2 KB only while it sits on the server, a waiting request is about 0.5–1 KB plus a socket; 5000 rooms ≈ 5–10 MB (≤ ~30 MB with blobs). In idle a waiting client sends about 2.4 requests per minute (≈ 40 req/s for 1000 waiting people). The turnkey mode runs Caddy, which has no nginx `worker_connections` limit; the nginx snippet keeps `proxy_read_timeout 30s`, which fits the 25-second long-poll. `MAX_ROOMS` (default 5000) and `MAX_ROOM_WAITERS` (default 300, total simultaneous long-polls) can be set in `.env`; above them the API answers `503` / `429`. The app trusts `X-Forwarded-For` only from local proxies (`TRUST_PROXY=uniquelocal` in `compose.yaml`): keep the nginx snippet overwriting `X-Forwarded-For` with `$remote_addr` (it also adds `limit_conn` 32 connections per IP). Restarting the containers ends active rooms.
+The Dialogue mode uses long-poll (up to 25 s) instead of WebSocket: rooms live in the server's RAM and make no database queries. A room is about 0.5–1 KB, a blob adds 4.2 KB only while it sits on the server, a waiting request is about 0.5–1 KB plus a socket; 5000 rooms ≈ 5–10 MB (≤ ~30 MB with blobs). In idle a waiting client sends about 2.4 requests per minute (≈ 40 req/s for 1000 waiting people). The turnkey mode runs Caddy, which has no nginx `worker_connections` limit; the nginx snippet keeps `proxy_read_timeout 30s`, which fits the 25-second long-poll. `MAX_ROOMS` (default 5000) and `MAX_ROOM_WAITERS` (default 300, total simultaneous long-polls) are read from the container environment: `compose.yaml` passes only `MAX_SECRETS` from `.env`, so to change them add `MAX_ROOMS: ${MAX_ROOMS:-5000}` and `MAX_ROOM_WAITERS: ${MAX_ROOM_WAITERS:-300}` to the `app` service `environment` (or an override file) and rerun `up.sh`; above the limits the API answers `503` / `429`. The app trusts `X-Forwarded-For` only from local proxies (`TRUST_PROXY=uniquelocal` in `compose.yaml`): keep the nginx snippet overwriting `X-Forwarded-For` with `$remote_addr` (it also adds `limit_conn` 32 connections per IP). Restarting the containers ends active rooms.
 
 ## Security notes
 

@@ -2,7 +2,7 @@
 
 <img src="flags/en.svg" width="18" height="12" alt=""> [English](ARCHITECTURE.md) <img src="flags/ru.svg" width="18" height="12" alt=""> **Русский**
 
-Дата: 11.12.2026; обновлено 23.12.2026. Версия: v1 (RU/EN) и режим «Диалог» (v2.0.0). Документ описывает, как устроен сервис и где проходят границы доверия. Модель угроз — `docs/THREAT_MODEL.md`, установка — `docs/SELF_HOST.md`, приватность — `PRIVACY.md`.
+Дата: 11.12.2026; обновлено 27.12.2026. Версия: v1 (RU/EN) и режим «Диалог» (v2.0.0). Документ описывает, как устроен сервис и где проходят границы доверия. Модель угроз — `docs/THREAT_MODEL.md`, установка — `docs/SELF_HOST.md`, приватность — `PRIVACY.md`.
 
 ## 1. Общая схема
 
@@ -61,7 +61,7 @@
 | --- | --- |
 | `server/main.js` | Точка входа: `.env`, конфиг, пул БД, сборка приложения, graceful shutdown |
 | `server/app.js` | Fastify: строгий CSP, security-заголовки, `Cache-Control: no-store` для API, отключённые request-логи, лимит тела 8 КБ, строгие типы JSON (без приведения типов Ajv), обезличенные ошибки роутера и HTTP-парсера |
-| `server/config.js` | Проверка env: `APP_LANG=ru\|en` (язык интерфейса по умолчанию), `SERVER_SECRET` ровно 43 символа base64url, пароль БД, `MAX_ROOMS` (1..100000, по умолчанию 5000), `MAX_ROOM_WAITERS` (1..100000, по умолчанию 300), `TRUST_PROXY` (false, true или список доверенных подсетей прокси) |
+| `server/config.js` | Проверка env: `HOST`/`PORT` (по умолчанию `127.0.0.1:3000`), `APP_LANG=ru\|en` (язык интерфейса по умолчанию), `SERVER_SECRET` ровно 43 символа base64url, `DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USER`/`DB_PASSWORD`, `DB_POOL_SIZE` (1..100, по умолчанию 10), `MAX_SECRETS` (1..10 000 000, по умолчанию 50 000), `MAX_ROOMS` (1..100000, по умолчанию 5000), `MAX_ROOM_WAITERS` (1..100000, по умолчанию 300), `TRUST_PROXY` (false, true или список доверенных подсетей прокси) |
 | `server/client-ip.js` | Ключ IP клиента для лимитов: IPv4 как есть, IPv6 — по префиксу /64, IPv4-mapped IPv6 — как IPv4 (лимиты, лимит комнат, лимиты ожиданий) |
 | `server/db.js` | Пул `mysql2`, параметры из env |
 | `server/secret-store.js` | Создание, одноразовое открытие, статус, удаление; транзакции и `SELECT … FOR UPDATE` |

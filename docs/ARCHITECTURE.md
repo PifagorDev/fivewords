@@ -2,7 +2,7 @@
 
 <img src="flags/en.svg" width="18" height="12" alt=""> **English** <img src="flags/ru.svg" width="18" height="12" alt=""> [Русский](ARCHITECTURE.ru.md)
 
-Date: 11.12.2026; updated 23.12.2026. Version: v1 (RU/EN) and the Dialogue mode (v2.0.0). This document describes how the service is built and where the trust boundaries are. Threat model — `docs/THREAT_MODEL.md`, installation — `docs/SELF_HOST.md`, privacy — `PRIVACY.md`.
+Date: 11.12.2026; updated 27.12.2026. Version: v1 (RU/EN) and the Dialogue mode (v2.0.0). This document describes how the service is built and where the trust boundaries are. Threat model — `docs/THREAT_MODEL.md`, installation — `docs/SELF_HOST.md`, privacy — `PRIVACY.md`.
 
 ## 1. Overview
 
@@ -61,7 +61,7 @@ Cryptography runs only in the browser. The server never sees the words or the ma
 | --- | --- |
 | `server/main.js` | Entry point: `.env`, config, DB pool, app assembly, graceful shutdown |
 | `server/app.js` | Fastify: strict CSP, security headers, `Cache-Control: no-store` for the API, request logs off, 8 KB body limit, strict JSON types (no Ajv type coercion), generic errors for router and HTTP-parser errors |
-| `server/config.js` | Env validation: `APP_LANG=ru\|en` (default interface language), `SERVER_SECRET` exactly 43 base64url chars, DB password, `MAX_ROOMS` (1..100000, default 5000), `MAX_ROOM_WAITERS` (1..100000, default 300), `TRUST_PROXY` (false, true or a list of trusted proxy subnets) |
+| `server/config.js` | Env validation: `HOST`/`PORT` (default `127.0.0.1:3000`), `APP_LANG=ru\|en` (default interface language), `SERVER_SECRET` exactly 43 base64url chars, `DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USER`/`DB_PASSWORD`, `DB_POOL_SIZE` (1..100, default 10), `MAX_SECRETS` (1..10 000 000, default 50 000), `MAX_ROOMS` (1..100000, default 5000), `MAX_ROOM_WAITERS` (1..100000, default 300), `TRUST_PROXY` (false, true or a list of trusted proxy subnets) |
 | `server/client-ip.js` | Client IP key for limits: IPv4 as is, IPv6 grouped by the /64 prefix, IPv4-mapped IPv6 as IPv4 (rate limits, room cap, wait caps) |
 | `server/db.js` | `mysql2` pool, parameters from env |
 | `server/secret-store.js` | Create, one-time open, status, delete; transactions and `SELECT … FOR UPDATE` |

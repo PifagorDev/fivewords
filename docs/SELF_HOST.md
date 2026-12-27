@@ -2,7 +2,7 @@
 
 <img src="flags/en.svg" width="18" height="12" alt=""> **English** <img src="flags/ru.svg" width="18" height="12" alt=""> [Русский](SELF_HOST.ru.md)
 
-Date: 11.12.2026; updated 23.12.2026 (verified on a VPS: Ubuntu 24.04.5, Webdock Essential 2 GB/15 GB; real iPhone iOS 16+ and Android 10+ — no issues; version 2.0.0 keeps the same installation — see "Updating to 2.0.0" in section 10). Status: manual installation is verified on the beta; the `deploy/install.sh` installer completed the full cycle on 15.12.2026 on test VPSes and domains: v1.1.0 on Ubuntu 24.04.4/24.04.5 x86_64 (KVM, 2 GB) — install (including the interactive wizard in a TTY), post-checks, Playwright RU/EN, `--update` 1.0.0 → 1.1.0, idempotent re-run, rollback on a failed `--update`, `--uninstall --keep-db`/`--drop-db`; Debian 12 on a new subdomain with the same full cycle; v1.2.0 on Ubuntu 22.04.5 x86_64 (KVM, 2 GB) — `--dry-run`, non-interactive install from a local archive, post-checks, Playwright RU/EN, `--update` 1.2.0 → 1.2.0, rollback on a failed `--update`, `--uninstall --drop-db`; v1.2.0 on Debian 13 (trixie) x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Debian repositories; v1.2.0 on Ubuntu 24.04.5 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.4 LTS from the official repository; v1.2.0 on Ubuntu 26.04.1 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Ubuntu repositories; arm64 awaits verification.
+Date: 11.12.2026; updated 27.12.2026 (verified on a VPS: Ubuntu 24.04.5, Webdock Essential 2 GB/15 GB; real iPhone iOS 16+ and Android 10+ — no issues; version 2.0.1 keeps the same installation — see "Updating to 2.0.1" in section 10). Status: manual installation is verified on the beta; the `deploy/install.sh` installer completed the full cycle on 15.12.2026 on test VPSes and domains: v1.1.0 on Ubuntu 24.04.4/24.04.5 x86_64 (KVM, 2 GB) — install (including the interactive wizard in a TTY), post-checks, Playwright RU/EN, `--update` 1.0.0 → 1.1.0, idempotent re-run, rollback on a failed `--update`, `--uninstall --keep-db`/`--drop-db`; Debian 12 on a new subdomain with the same full cycle; v1.2.0 on Ubuntu 22.04.5 x86_64 (KVM, 2 GB) — `--dry-run`, non-interactive install from a local archive, post-checks, Playwright RU/EN, `--update` 1.2.0 → 1.2.0, rollback on a failed `--update`, `--uninstall --drop-db`; v1.2.0 on Debian 13 (trixie) x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Debian repositories; v1.2.0 on Ubuntu 24.04.5 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.4 LTS from the official repository; v1.2.0 on Ubuntu 26.04.1 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Ubuntu repositories; arm64 awaits verification.
 
 An instance is installed bilingual from the start: RU and EN, one `install.sh` and `--default-lang`; the manual steps below remain a fallback and a description of what the installer automates.
 
@@ -61,7 +61,7 @@ What the installation does: `apt update/upgrade`; base packages and `libatomic1`
 
 A re-run over our own installation is idempotent: secrets, database and certificate are kept. `--update` stages the new code in `/opt/fivewords.new`, stops the service, swaps the directory (the old one is `/opt/fivewords.prev`), applies `schema.sql` (idempotent) and starts; on failure it restores the previous version and restarts it. `--uninstall` removes the service, unit, nginx site, certificate, `fivewords.env` (shredded), code, installer copy and user; packages (nginx, MariaDB, certbot, ufw), Node.js in `/opt/node` and ufw rules stay. On a re-run `--default-lang` changes only `APP_LANG` in the existing `fivewords.env`. After `--uninstall --keep-db` the database stays on the server, so a new installation first requires deleting it manually (the installer prints the ready command and a warning).
 
-On a failure during a clean install a rollback runs: everything created is removed — the service, nginx site, certificate, database and DB user, `fivewords.env`, code, the `fivewords` user, Node.js (if the installer installed it); apt packages stay and a re-run is allowed. In the source `deploy/install.sh` `SOURCE_SHA256` is a zero placeholder: without `--source` such a script honestly refuses to work (fail-closed). In the release `install.sh` asset from the GitHub Release the SHA-256 of the `fivewords-2.0.0.tar.gz` archive is pinned; the script downloads the archive from `SOURCE_URL` and checks its SHA-256.
+On a failure during a clean install a rollback runs: everything created is removed — the service, nginx site, certificate, database and DB user, `fivewords.env`, code, the `fivewords` user, Node.js (if the installer installed it); apt packages stay and a re-run is allowed. In the source `deploy/install.sh` `SOURCE_SHA256` is a zero placeholder: without `--source` such a script honestly refuses to work (fail-closed). In the release `install.sh` asset from the GitHub Release the SHA-256 of the `fivewords-2.0.1.tar.gz` archive is pinned; the script downloads the archive from `SOURCE_URL` and checks its SHA-256.
 
 ## Provider snapshots and backups — warning
 
@@ -366,7 +366,7 @@ If installed via `install.sh`, use `/usr/local/sbin/fivewords-install --update` 
 
 ### Updating to 2.0.1
 
-An installation of 1.2.0 keeps its own installer copy pinned to the v1.2.0 archive, so for the move to 2.0.x use the v2.0.1 installer (way A):
+An installation of 1.2.0 keeps its own installer copy pinned to the v1.2.0 archive, so for the move to 2.0.x use the v2.0.1 installer (way A). A 2.0.0 installation follows the same way A: its installed copy is pinned to the v2.0.0 archive and is replaced by the v2.0.1 installer:
 
 ```bash
 # A (recommended): the release installer of v2.0.1 (download → SHA-256 check → update)
@@ -415,7 +415,7 @@ rm -rf /opt/fivewords
 
 ## 11. v1 limitations
 
-- The `install.sh` installer (v1.2) automates the steps of this document; manual installation remains a fallback. The installer does not support foreign nginx/MariaDB or existing databases — a clean VPS is required.
+- The `install.sh` installer (v2.0) automates the steps of this document; manual installation remains a fallback. The installer does not support foreign nginx/MariaDB or existing databases — a clean VPS is required.
 - One instance is bilingual: RU/EN interface and two word lists; the word language follows the interface.
 - A production service is not placed behind a Cloudflare proxy; no CDN or external scripts.
 - iPhone 7 Plus / iOS 15 are not supported; 2 GB Android devices are not guaranteed.

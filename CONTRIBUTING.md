@@ -73,7 +73,7 @@ Do not open a public issue with vulnerability details — use the private channe
 
 ## Communication
 
-- Bugs and suggestions — through issues using the template.
+- Bugs and suggestions — through GitHub Issues.
 - Direct contact with the owner — Session: `05bfb2c757cb47f5ec51b024eec8e2183aefda91ad68c387c332ef0935679d3b79` (vulnerabilities — via the private channel in `SECURITY.md`).
 - Be respectful; technical criticism is welcome, personal attacks are not.
 - Project documentation is maintained in English (primary) with Russian versions alongside (`*.ru.md`).

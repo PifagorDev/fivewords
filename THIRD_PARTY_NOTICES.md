@@ -7,7 +7,7 @@ The project is distributed under `AGPL-3.0-only` (see [`LICENSE`](LICENSE) and [
 | Component | Version / where | Licence | Notes |
 | --- | --- | --- | --- |
 | Node.js | 22/24/26, runtime | MIT | not part of the project sources |
-| Fastify | 5.12.9 | MIT | server; `licenses/fastify-MIT.txt` |
+| Fastify | 5.12.10 | MIT | server; `licenses/fastify-MIT.txt` |
 | mysql2 | 3.26.7 | MIT | MariaDB driver; `licenses/mysql2-MIT.txt` |
 | libsodium-wrappers-sumo | 0.8.4 | ISC | `web/vendor/`, `licenses/libsodium-ISC.txt` |
 | Font Onest | `web/fonts/` | SIL OFL 1.1 | `web/fonts/OFL-Onest.txt` |
@@ -18,9 +18,9 @@ The project is distributed under `AGPL-3.0-only` (see [`LICENSE`](LICENSE) and [
 | LDNOOBW (List of Dirty… Bad Words) | base for `words/blocklist-en.txt` | CC BY 4.0 | `words/en/LICENSE-LDNOOBW-CC-BY-4.0.txt` |
 | Word lists `ru.txt`, `en.txt` and samples | `words/` | CC BY-SA 4.0 | derived data; `words/LICENSE` |
 | qrcode | 1.5.4, dev/build | MIT | QR generation only; `licenses/qrcode-MIT.txt` |
-| Playwright | 1.66.0, dev | Apache-2.0 | E2E |
+| Playwright | 1.66.1, dev | Apache-2.0 | E2E |
 | ESLint | 10.17.0, dev | MIT | linter |
-| Prettier | 3.10.2, dev | MIT | formatter |
+| Prettier | 3.10.3, dev | MIT | formatter |
 | MariaDB | separate service | GPLv2 | not part of the application build |
 
 Versions are pinned in `package-lock.json`. Transitive npm dependencies keep their own licences inside their packages; before the release it was verified that none of them has an incompatible licence. Update this file when dependencies change.

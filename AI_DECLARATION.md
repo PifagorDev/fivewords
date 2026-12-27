@@ -10,6 +10,8 @@ Five Words was built by a human — PifagorDev — together with an AI coding as
 
 **AI assistant (Cline):** drafts of code, tests and documentation — in dialogue with the author, with human review and edits.
 
+**AI agents (OpenCode, Antares):** separate review runs for v2.0.0 — white-box, functional and black-box audits on test installations; the author set the scope, triaged findings and accepted the fixes (see [SECURITY_AUDITS.md](SECURITY_AUDITS.md)).
+
 ## By category
 
 | Area | Level | Notes |

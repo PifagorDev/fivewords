@@ -2,7 +2,7 @@
 
 <img src="../docs/flags/en.svg" width="18" height="12" alt=""> **English** <img src="../docs/flags/ru.svg" width="18" height="12" alt=""> [Русский](README.ru.md)
 
-v1 frontend: vanilla JavaScript, ES modules, no external CDNs.
+Frontend: vanilla JavaScript, ES modules, no external CDNs.
 
 - `index.html`, `about.html`, `offline.html` — screens from `design/prototype.html`; `about.html` remains a fallback page for direct links; `index.html` holds the SVG sprite of action icons (`i-*`) and the 32/18 brand;
 - `css/tokens.css`, `css/app.css` — design package; `css/fonts.css` — local Unbounded/Onest (OFL), `css/extra.css` — new service states and the "How it works" sheet;

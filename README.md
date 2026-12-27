@@ -101,7 +101,7 @@ Read more in [PRIVACY.md](PRIVACY.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.
 
 ## Try it
 
-**Live instance: [fivewords.dev](https://fivewords.dev)** — Russian and English in one site. The interface follows your browser language; switch RU/EN in the header at any time. Installable as a PWA; the shell works offline and the words never leave your device. The public demo may lag behind the latest release; Dialogue is part of v2.0.0 and can be tried on a self-hosted instance.
+**Live instance: [fivewords.dev](https://fivewords.dev)** — Russian and English in one site. The interface follows your browser language; switch RU/EN in the header at any time. Installable as a PWA; the shell works offline and the words never leave your device. The live demo runs v2.0.1 and may lag behind a newer release.
 
 ## Self-host
 
@@ -136,6 +136,8 @@ The v2.0.0 installer and Docker deployment were accepted on Ubuntu 22.04 and 24.
 
 - **Installer:** run the v2.0.1 release `install.sh` with `--update` (the installed 1.2.0 copy stays pinned to its own archive; the v2.0.1 installer updates the application, re-renders the nginx template and updates the installed copy). `.env`, the certificate, the database and notes created before the update are kept; active Dialogue rooms live in RAM and end with the service restart. Details: [docs/SELF_HOST.md](docs/SELF_HOST.md) §10.
 - **Docker:** `git fetch --tags && git checkout v2.0.1 && ./deploy/docker/up.sh secret.example.com` — the app image is rebuilt; `.env`, volumes and certificates are kept; active rooms end with the container restart. Details: [docs/DOCKER.md](docs/DOCKER.md).
+
+From 2.0.0 to 2.0.1 the same two steps apply: run the v2.0.1 release `install.sh --update`, or check out `v2.0.1` and run `up.sh` — the schema, the note API and `.env` are unchanged.
 
 The manual step-by-step guide — nginx, Let's Encrypt, MariaDB 11.4/11.8, Node.js, systemd hardening, privacy checks — remains available in **[docs/SELF_HOST.md](docs/SELF_HOST.md)**.
 

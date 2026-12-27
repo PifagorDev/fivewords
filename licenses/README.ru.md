@@ -6,7 +6,7 @@
 
 | Файл | Компонент | Лицензия |
 | --- | --- | --- |
-| `fastify-MIT.txt` | Fastify 5.12.9 | MIT |
+| `fastify-MIT.txt` | Fastify 5.12.10 | MIT |
 | `mysql2-MIT.txt` | mysql2 3.26.7 | MIT |
 | `libsodium-ISC.txt` | libsodium-wrappers-sumo 0.8.4 | ISC |
 | `qrcode-MIT.txt` | qrcode 1.5.4 (только сборка QR) | MIT |

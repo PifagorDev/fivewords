@@ -2,7 +2,7 @@
 
 <img src="flags/en.svg" width="18" height="12" alt=""> **English** <img src="flags/ru.svg" width="18" height="12" alt=""> [Русский](THREAT_MODEL.ru.md)
 
-Date: 11.12.2026; updated 23.12.2026. Scope: notes and the Dialogue mode (RU/EN), the hosted instance and personal self-hosting. This document complements `docs/ARCHITECTURE.md` and `PRIVACY.md`; how to report a vulnerability — `SECURITY.md`.
+Date: 11.12.2026; updated 27.12.2026. Scope: notes and the Dialogue mode (RU/EN), the hosted instance and personal self-hosting. This document complements `docs/ARCHITECTURE.md` and `PRIVACY.md`; how to report a vulnerability — `SECURITY.md`.
 
 ## 1. What we protect
 
@@ -114,9 +114,9 @@ The server sees the correlation "address — creation time — read time", but d
 
 ## 7. How we verify
 
-- 148 node tests and 36 E2E in CI: API, one-time reading, fake blob, rate limits, headers, CSP, generic errors (API, router, HTTP parser, nginx templates), strict schema types, canonical base64, no Cyrillic in English strings, no external requests, EN interface without Cyrillic, the room registry (eviction, ghosts, wait caps), room API, room cryptography, slots, the room session with its key, the room leader-tab lock, the IPv6 /64 client keys and `TRUST_PROXY` subnet trust, and the dialogue E2E suite (`tests/`). `npm audit` — 0 vulnerabilities.
+- 169 node tests and 44 E2E in CI: API, one-time reading, fake blob, rate limits, headers, CSP, generic errors (API, router, HTTP parser, nginx templates), strict schema types, canonical base64, no Cyrillic in English strings, no external requests, EN interface without Cyrillic, the room registry (eviction, ghosts, wait caps), room API, room cryptography, slots, the room session with its key, the room leader-tab lock, the IPv6 /64 client keys and `TRUST_PROXY` subnet trust, and the dialogue E2E suite (`tests/`). `npm audit` — 0 vulnerabilities.
 - `docs/SELF_HOST.md` — operational checks on the VPS; `PRIVACY.md` — what data is stored and for how long.
-- Before a public launch: log checks on the VPS, grep for the test client's IP, snapshot warning in the documentation, an independent security review if possible.
+- At a public launch: log checks on the VPS, grep for the test client's IP, snapshot warning in the documentation; an independent security review is invited (see `SECURITY_AUDITS.md`).
 - The threat model is revisited when the API, cryptography or storage changes or a language is added.
 
 ## 8. Reporting a vulnerability
