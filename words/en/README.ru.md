@@ -13,11 +13,11 @@
 
 ## Источники
 
-| Файл | Источник | Лицензия |
-| --- | --- | --- |
-| `words/source/en/scowl60.txt` | English Speller Database (ESDB, ранее SCOWL v2), [app.aspell.net](https://app.aspell.net/create), `max_size=60`, `spelling=US`, diacritics strip | MIT-like, текст в `COPYRIGHT-ESDB.txt` |
-| `words/source/en/en_50k.txt` | [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords), `content/2018/en/en_50k.txt`, корпус OpenSubtitles2018 | MIT для кода репозитория; частотные данные — CC BY-SA 4.0 (по README репозитория), текст в `../../LICENSE` |
-| `words/blocklist-en.txt` | курируемый список; основа — [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) | CC BY-SA 4.0 для курации (данные `words/`); включённые термины LDNOOBW — CC BY 4.0, текст в `LICENSE-LDNOOBW-CC-BY-4.0.txt` |
+- `words/source/en/scowl60.txt` — English Speller Database (ESDB, ранее SCOWL v2), [app.aspell.net](https://app.aspell.net/create), `max_size=60`, `spelling=US`, diacritics strip; лицензия: MIT-like, текст в `COPYRIGHT-ESDB.txt`.
+
+- `words/source/en/en_50k.txt` — [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords), `content/2018/en/en_50k.txt`, корпус OpenSubtitles2018; лицензия: MIT для кода репозитория; частотные данные — CC BY-SA 4.0 (по README репозитория), текст в `../../LICENSE`.
+
+- `words/blocklist-en.txt` — курируемый список; основа — [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words); лицензия: CC BY-SA 4.0 для курации (данные `words/`); включённые термины LDNOOBW — CC BY 4.0, текст в `LICENSE-LDNOOBW-CC-BY-4.0.txt`.
 
 ESDB сгенерирован 13.12.2026; в файле зафиксированы ревизии
 `ESDB Git Revision: Thu Dec 3 19:08:18 2026 -0500 [92f7c7b]` и
@@ -54,12 +54,13 @@ npm run words:validate -- --lang en
 
 ## SHA-256
 
-| Файл | SHA-256 |
-| --- | --- |
-| `words/en.txt` | `e45248762c3fb065574f940644abec6d64a24e097ac6bf760a6e520fbbd3810a` |
-| `words/blocklist-en.txt` | `022c51190882facef1b0a11e8f28759a1fa7e3b8ec539e610423f57b91371bc5` |
-| `words/source/en/scowl60.txt` | `3c45bb8fc1a8078ea0d12be09014f5642b3818a2e09997991ee6805a8ae78f50` |
-| `words/source/en/en_50k.txt` | `5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458` |
+- `words/en.txt` — `e45248762c3fb065574f940644abec6d64a24e097ac6bf760a6e520fbbd3810a`
+
+- `words/blocklist-en.txt` — `022c51190882facef1b0a11e8f28759a1fa7e3b8ec539e610423f57b91371bc5`
+
+- `words/source/en/scowl60.txt` — `3c45bb8fc1a8078ea0d12be09014f5642b3818a2e09997991ee6805a8ae78f50`
+
+- `words/source/en/en_50k.txt` — `5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458`
 
 ## Лицензии и атрибуция
 

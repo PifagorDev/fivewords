@@ -15,10 +15,9 @@
 
 ## Источники и лицензии
 
-| Список | Источники | Лицензия данных |
-| --- | --- | --- |
-| `ru.txt` | Harrix/Russian-Nouns (MIT) + FrequencyWords (частоты) | CC BY-SA 4.0 |
-| `en.txt` | English Speller Database / SCOWL 60 (MIT-like) + FrequencyWords en_50k | CC BY-SA 4.0 |
+- `ru.txt` — источники: Harrix/Russian-Nouns (MIT) + FrequencyWords (частоты); лицензия данных: CC BY-SA 4.0.
+
+- `en.txt` — источники: English Speller Database / SCOWL 60 (MIT-like) + FrequencyWords en_50k; лицензия данных: CC BY-SA 4.0.
 
 - Частотные данные FrequencyWords распространяются по CC BY-SA 4.0
   (README репозитория); MIT относится к коду репозитория.

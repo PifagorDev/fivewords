@@ -4,6 +4,15 @@
 
 Summary as of 25.12.2026 (cut-off date for this page).
 
+**Contents**
+
+- [What this is and what it is not](#what-this-is-and-what-it-is-not)
+- [What was reviewed](#what-was-reviewed)
+- [What was not checked](#what-was-not-checked)
+- [How we checked](#how-we-checked)
+- [Independent review is welcome](#independent-review-is-welcome)
+- [See also](#see-also)
+
 ## What this is and what it is not
 
 - **Who did the work.** The security work on Five Words v2.0.0 was done by the project author (PifagorDev) together with AI coding assistants and AI agents — Cline during development, and OpenCode and Antares agents for the separate review runs, on DeepSeek models. This is an internal security review and AI-assisted audit effort: the author set the scope, triaged findings, made the fixes and accepted the result. See [AI_DECLARATION.md](AI_DECLARATION.md).
@@ -14,15 +23,40 @@ Summary as of 25.12.2026 (cut-off date for this page).
 
 ## What was reviewed
 
-| Review | Date | Who and how | Result |
-| --- | --- | --- | --- |
-| White-box code review | 25.12.2026 | Cline (AI coding assistant), read-only, six areas: crypto and protocol, server and API, rooms, limiter and IP, static and client, deployment and infrastructure | 0 Critical, 0 High, 0 Medium; 4 Low (crypto worker failure left the screen waiting; rate-limiter prune sorted the whole map; certificate rollback flag typo; `mariadb_repo_setup` ran without a SHA-256 check) and 7 informational notes. All four Low items fixed; the informational notes were addressed where actionable or documented |
-| Blind white-box runs 1–3 | 25.12.2026 | OpenCode agent (AI): a separate server with only the v2.0.0 source archive, no earlier reports or hints, read-only; a checksum confirmed the code was not modified | Run 1: 1 Medium, 2 Low, 2 Info. Run 2: 2 Medium, 6 Low, 3 Info. Run 3: 2 Medium, 11 Low, 7 Info. No Critical or High. Every finding was triaged; Medium and actionable Low items were fixed, the rest were documented as known limitations or accepted behaviour |
-| Functional audit on a live stand | 25.12.2026 | OpenCode agent (AI), maximum reasoning setting; Node 26 + MariaDB 10.11, Chromium, Firefox and WebKit, axe and Lighthouse | 10 issues: 1 High (a double click on “Open” could lose a one-time note), 3 Medium (double click on “Seal”; no API timeout when the server stays silent; unknown-words hint and `aria-invalid`), 6 Low (offline navigation, HTML 404 page, three accessibility items, meta descriptions) and 5 observations. All 10 issues fixed |
-| Scripted black-box checks | 24.12.2026 | Our own Node and Playwright scripts against a v2.0.0 test installation | API 65/68 (two “failures” were test artifacts; one Low reliability finding: a missed room event could delay `wait` up to 25 s — fixed with a unit test); UI/XSS 12/12 — payloads rendered as text, CSP intact |
-| Black-box review by an AI agent | 24.12.2026 | Antares agent (AI), about 600 requests against a test installation: recon, notes API, rooms API, races, limits, TLS, client review | 0 Critical, 0 High; 2 Low (JSON Schema type coercion; TLS 1.2 allowed non-PFS CBC suites), 3 Info (error-layer fingerprint; closing a room drops an unfetched blob — by design; the client was reviewed only statically). Both Low fixed; Info fixed or documented |
-| Second black-box review by an AI agent | 25.12.2026 | OpenCode agent (AI) against a Docker test installation, more than 550 requests: API, raw HTTP, Playwright UI and dialogue, connection limits | 0 Critical, 0 High, 0 Medium; 2 Info about the room API contract (`wait` after close; `ack` sequence bounds). Both closed by documenting the contract and adding tests, without a code change |
-| Final acceptance | 25.12.2026 | Clean installs, Docker and upgrades on test VPSes (Ubuntu 24.04.5 and 22.04.5, x86_64) | `install.sh` clean install and Docker turnkey: 50/50 live smoke checks each; upgrade 1.2.0 → 2.0.0 with a note created before and opened after; uninstall leaves no service, site, certificate, database or certbot hook. Automated checks at the cut-off: 169 node tests, 44 Playwright scenarios, `npm audit` 0 |
+**White-box code review** — 25.12.2026
+
+- Who and how: Cline (AI coding assistant), read-only, six areas: crypto and protocol, server and API, rooms, limiter and IP, static and client, deployment and infrastructure
+- Result: 0 Critical, 0 High, 0 Medium; 4 Low (crypto worker failure left the screen waiting; rate-limiter prune sorted the whole map; certificate rollback flag typo; `mariadb_repo_setup` ran without a SHA-256 check) and 7 informational notes. All four Low items fixed; the informational notes were addressed where actionable or documented
+
+**Blind white-box runs 1–3** — 25.12.2026
+
+- Who and how: OpenCode agent (AI): a separate server with only the v2.0.0 source archive, no earlier reports or hints, read-only; a checksum confirmed the code was not modified
+- Result: Run 1: 1 Medium, 2 Low, 2 Info. Run 2: 2 Medium, 6 Low, 3 Info. Run 3: 2 Medium, 11 Low, 7 Info. No Critical or High. Every finding was triaged; Medium and actionable Low items were fixed, the rest were documented as known limitations or accepted behaviour
+
+**Functional audit on a live stand** — 25.12.2026
+
+- Who and how: OpenCode agent (AI), maximum reasoning setting; Node 26 + MariaDB 10.11, Chromium, Firefox and WebKit, axe and Lighthouse
+- Result: 10 issues: 1 High (a double click on “Open” could lose a one-time note), 3 Medium (double click on “Seal”; no API timeout when the server stays silent; unknown-words hint and `aria-invalid`), 6 Low (offline navigation, HTML 404 page, three accessibility items, meta descriptions) and 5 observations. All 10 issues fixed
+
+**Scripted black-box checks** — 24.12.2026
+
+- Who and how: Our own Node and Playwright scripts against a v2.0.0 test installation
+- Result: API 65/68 (two “failures” were test artifacts; one Low reliability finding: a missed room event could delay `wait` up to 25 s — fixed with a unit test); UI/XSS 12/12 — payloads rendered as text, CSP intact
+
+**Black-box review by an AI agent** — 24.12.2026
+
+- Who and how: Antares agent (AI), about 600 requests against a test installation: recon, notes API, rooms API, races, limits, TLS, client review
+- Result: 0 Critical, 0 High; 2 Low (JSON Schema type coercion; TLS 1.2 allowed non-PFS CBC suites), 3 Info (error-layer fingerprint; closing a room drops an unfetched blob — by design; the client was reviewed only statically). Both Low fixed; Info fixed or documented
+
+**Second black-box review by an AI agent** — 25.12.2026
+
+- Who and how: OpenCode agent (AI) against a Docker test installation, more than 550 requests: API, raw HTTP, Playwright UI and dialogue, connection limits
+- Result: 0 Critical, 0 High, 0 Medium; 2 Info about the room API contract (`wait` after close; `ack` sequence bounds). Both closed by documenting the contract and adding tests, without a code change
+
+**Final acceptance** — 25.12.2026
+
+- Who and how: Clean installs, Docker and upgrades on test VPSes (Ubuntu 24.04.5 and 22.04.5, x86_64)
+- Result: `install.sh` clean install and Docker turnkey: 50/50 live smoke checks each; upgrade 1.2.0 → 2.0.0 with a note created before and opened after; uninstall leaves no service, site, certificate, database or certbot hook. Automated checks at the cut-off: 169 node tests, 44 Playwright scenarios, `npm audit` 0
 
 ## What was not checked
 

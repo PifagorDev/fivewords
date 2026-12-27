@@ -4,28 +4,38 @@
 
 Date: 11.12.2026; updated 27.12.2026. Version: v1 (RU/EN) and the Dialogue mode (v2.0.0). This document describes how the service is built and where the trust boundaries are. Threat model — `docs/THREAT_MODEL.md`, installation — `docs/SELF_HOST.md`, privacy — `PRIVACY.md`.
 
+**Contents**
+
+- [1. Overview](#1-overview)
+- [2. Components](#2-components)
+- [3. Data flows](#3-data-flows)
+- [4. Trust boundaries](#4-trust-boundaries)
+- [5. Security properties in the architecture](#5-security-properties-in-the-architecture)
+- [6. v1 limitations](#6-v1-limitations)
+- [7. Operations and capacity](#7-operations-and-capacity)
+- [8. What changed: one bilingual site (v1.0)](#8-what-changed-one-bilingual-site-v10)
+- [9. Dialogue room (v2.0.0)](#9-dialogue-room-v200)
+- [10. References](#10-references)
+
 ## 1. Overview
 
 ```text
-Sender's browser                             Recipient's browser
-┌──────────────────────────┐               ┌──────────────────────────┐
-│ UI: index.html, app.js   │               │ UI: same screens         │
-│ crypto-worker.js         │               │ crypto-worker.js         │
-│ libsodium (vendor)       │               │ libsodium (vendor)       │
-│ Argon2id 64 MiB/3 → KDF  │               │ same words → same keys   │
-│ XChaCha20-Poly1305       │               │ XChaCha20-Poly1305       │
-└────────────┬─────────────┘               └────────────┬─────────────┘
-             │ HTTPS                                      │ HTTPS
-             └───────────────┬────────────────────────────┘
-                             ▼
-                    nginx (TLS, HSTS from the app)
-                             │ 127.0.0.1:3000
-                             ▼
-                 Fastify 5 (server/app.js)
-                 /api/v1/secrets…  + web/ and words/ static
-                             │ 127.0.0.1:3306
-                             ▼
-                 MariaDB 11.4 (fivewords.secrets)
+Browser (sender, recipient)
+  UI: index.html, app.js
+  crypto-worker.js (Web Worker)
+  libsodium (vendor): Argon2id 64 MiB/3
+  → KDF → XChaCha20-Poly1305
+        │
+        │ HTTPS
+        ▼
+nginx (TLS, HSTS from the app)
+        │ 127.0.0.1:3000
+        ▼
+Fastify 5 (server/app.js)
+  /api/v1/secrets… + web/ + words/
+        │ 127.0.0.1:3306
+        ▼
+MariaDB 11.4 (fivewords.secrets)
 ```
 
 - TLS terminates at nginx; the app listens on localhost only.
@@ -83,14 +93,12 @@ Key API responses:
 
 Table `fivewords.secrets` (`deploy/schema.sql`):
 
-| Column | Type | Meaning |
-| --- | --- | --- |
-| `address` | `BINARY(32)` PK | Address derived from the words |
-| `blob` | `VARBINARY(4200)` | 4137-byte ciphertext; `NULL` after a read |
-| `revoke_hash` | `BINARY(32)` | SHA-256 of the revoke token; the token itself is not stored |
-| `created_at`, `expires_at` | `DATETIME` | Lifetime |
-| `read_at` | `DATETIME NULL` | When it was read |
-| `deleted_at` | `DATETIME NULL` | Tombstone after the sender deletes it |
+- `address` — `BINARY(32)` PK: address derived from the words.
+- `blob` — `VARBINARY(4200)`: 4137-byte ciphertext; `NULL` after a read.
+- `revoke_hash` — `BINARY(32)`: SHA-256 of the revoke token; the token itself is not stored.
+- `created_at`, `expires_at` — `DATETIME`: lifetime.
+- `read_at` — `DATETIME NULL`: when it was read.
+- `deleted_at` — `DATETIME NULL`: tombstone after the sender deletes it.
 
 - Cleanup: `EVENT secrets_cleanup` removes expired rows every minute in batches of 5000; requires `event_scheduler=ON`.
 - App privileges: only `SELECT, INSERT, UPDATE, DELETE` on `fivewords.secrets` (`deploy/grants.sql`); DDL — root only during installation.
@@ -141,14 +149,12 @@ On a network error during creation the client checks `status` with the token fir
 
 ## 4. Trust boundaries
 
-| Where | What lives there | Who can see it |
-| --- | --- | --- |
-| Browser | Plaintext, words, master key, address, token; `localStorage` — address/token/expiry only | The user and their device |
-| Network | TLS traffic | The provider sees that a connection happened; the content is protected by TLS |
-| Application server | Address, blob, token hash, metadata, IP in RAM for rate limits | Server operator |
-| MariaDB | Same as the server, plus transaction logs | Server operator |
-| Server RAM (rooms) | Room address, token hashes, presence and timings, the current blob; nothing is written to disk or to MariaDB | Server operator (RAM only; vanishes on restart) |
-| nginx | TLS, routing; access logs off | Operator sees crit errors only |
+- **Browser** — plaintext, words, master key, address, token; `localStorage` — address/token/expiry only. Seen by: the user and their device.
+- **Network** — TLS traffic. Seen by: the provider sees that a connection happened; the content is protected by TLS.
+- **Application server** — address, blob, token hash, metadata, IP in RAM for rate limits. Seen by: server operator.
+- **MariaDB** — same as the server, plus transaction logs. Seen by: server operator.
+- **Server RAM (rooms)** — room address, token hashes, presence and timings, the current blob; nothing is written to disk or to MariaDB. Seen by: server operator (RAM only; vanishes on restart).
+- **nginx** — TLS, routing; access logs off. Seen by: operator sees crit errors only.
 
 The server **does not see**: plaintext, the words, the master key, the encryption key or the revoke token. It sees the address (not tied to the text), the size (always 4137), the expiry, the fact of reading and the operation times.
 
@@ -156,17 +162,15 @@ A self-host operator controls the code and metadata, but without the words canno
 
 ## 5. Security properties in the architecture
 
-| Property | How it is ensured |
-| --- | --- |
-| One-time reading | `SELECT … FOR UPDATE` transaction; `read_at` and clearing `blob` in the same transaction |
-| Missing and read are indistinguishable | 4137-byte fake blob: HMAC-SHA256(`SERVER_SECRET`, address) as the ChaCha20 key, first byte — version |
-| Constant size | 4096 frame + 24 nonce + 16 tag + 1 version = 4137 bytes for any text |
-| Secrets never reach the server disk | No Fastify request logs, `access_log off`, crit error log in journald; the DB holds only ciphertext and metadata |
-| Brute-force resistance | 7776^5 ≈ 64.6 bits, Argon2id 64 MiB/3, rate limits 30 opens/min per IP |
-| XSS and third-party request protection | Strict CSP without inline, `'wasm-unsafe-eval'` for WASM only, local fonts, no CDN or analytics |
-| Blob integrity | AEAD with AD = `SCHEST1` + address: swapping the address or the blob breaks decryption |
-| Revocation | 32-byte token; the server stores only its SHA-256; the right token is required for status/delete |
-| Load limiting | Token bucket per IP and operation; `MAX_SECRETS` and `503` + `Retry-After`; body ≤ 8 KB |
+- **One-time reading** — `SELECT … FOR UPDATE` transaction; `read_at` and clearing `blob` in the same transaction.
+- **Missing and read are indistinguishable** — 4137-byte fake blob: HMAC-SHA256(`SERVER_SECRET`, address) as the ChaCha20 key, first byte — version.
+- **Constant size** — 4096 frame + 24 nonce + 16 tag + 1 version = 4137 bytes for any text.
+- **Secrets never reach the server disk** — no Fastify request logs, `access_log off`, crit error log in journald; the DB holds only ciphertext and metadata.
+- **Brute-force resistance** — 7776^5 ≈ 64.6 bits, Argon2id 64 MiB/3, rate limits 30 opens/min per IP.
+- **XSS and third-party request protection** — strict CSP without inline, `'wasm-unsafe-eval'` for WASM only, local fonts, no CDN or analytics.
+- **Blob integrity** — AEAD with AD = `SCHEST1` + address: swapping the address or the blob breaks decryption.
+- **Revocation** — 32-byte token; the server stores only its SHA-256; the right token is required for status/delete.
+- **Load limiting** — token bucket per IP and operation; `MAX_SECRETS` and `503` + `Retry-After`; body ≤ 8 KB.
 
 ## 6. v1 limitations
 
@@ -196,19 +200,64 @@ A self-host operator controls the code and metadata, but without the words canno
 
 ## 9. Dialogue room (v2.0.0)
 
-**Storage.** A room lives only in the memory of the Fastify process (`server/room-registry.js`, a `Map` keyed by the 32-byte room address); MariaDB, its schema and grants are not involved, and a service restart or update ends active rooms. The limit is `MAX_ROOMS` (default 5000): when the pool is full the registry evicts the oldest room without active waiters and answers `503` only if every room has one; the soft cap is 20 rooms per IP. IP keys (`server/client-ip.js`) group IPv6 addresses by the /64 prefix, and an IPv4-mapped IPv6 address counts as IPv4. A sweep runs every 30 seconds and closes expired rooms and ghosts — a room without a single message (`waiting`, or `ready` with `seq = 0`) and without waiters — after 10 minutes.
+**Storage**
 
-**State machine.** `waiting` → `ready` → `holding` → `ready`… The server keeps at most one encrypted blob: `POST /rooms/:address/fetch` hands it to the recipient, deletes it, marks it delivered and passes the turn in one step, so there is no deadlock — the turn moves on `fetch` even if the recipient then closes the tab. `ack` marks the message read (idempotent): a well-formed request always answers `204` — `seq` outside `1…4294967295` is `400 invalid_request`, and a `seq` that does not match the pending message is a silent no-op (a repeated or late `ack` never changes state). `fetch` is atomic: if the response is lost after the server has processed it, the blob is already gone and the turn is passed — the recipient will not see that message, and the sender stays at «Delivered»; `ack` is retried by the client up to four times and repeated on the next snapshot if the message was shown but not yet marked read (a lost `ack` with the tab closed before the next snapshot leaves the sender at «Delivered»). Either participant may close the room (`close`, always `204`); the other receives `room_closed`. Closing discards a pending blob that the recipient has not fetched yet: the other side receives `room_closed` without the message (the server holds at most one blob, and closing means ending the dialogue now). The lifetime is exactly one hour (`ROOM_TTL_HOURS = 1`). A `wait` that is active at the moment of closing receives `{state:"gone", closed, events:["room_closed"]}` (or `room_expired`), while any later `wait` or `status` for the same token answers only `{state:"gone"}`: the room is deleted on close, and the reason is not stored after that.
+- A room lives only in the memory of the Fastify process (`server/room-registry.js`, a `Map` keyed by the 32-byte room address); MariaDB, its schema and grants are not involved, and a service restart or update ends active rooms.
+- The limit is `MAX_ROOMS` (default 5000): when the pool is full the registry evicts the oldest room without active waiters and answers `503` only if every room has one; the soft cap is 20 rooms per IP.
+- IP keys (`server/client-ip.js`) group IPv6 addresses by the /64 prefix, and an IPv4-mapped IPv6 address counts as IPv4.
+- A sweep runs every 30 seconds and closes expired rooms and ghosts — a room without a single message (`waiting`, or `ready` with `seq = 0`) and without waiters — after 10 minutes.
 
-**Cryptography.** The same Argon2id (64 MiB, 3) → `crypto_kdf_derive_from_key` (`SCHEST01`) chain; KDF subkeys: 3 — room address (32 bytes), 4/5 — key bases of the two directions, 6 — proof of knowing the words. Every message key is derived on the fly: `subkey_id = (base << 32) + seq`, where `base` is 4 or 5 and `seq` is the turn number. The server stores `SHA-256(proof)` at creation and compares it in constant time at `join`, so without the words one cannot enter the room even knowing the address. Associated data is `FWROOM01` (8 bytes) + address (32) + direction (1) + seq (4, big-endian); swapping, reordering, reflecting or replaying blobs breaks decryption. The message frame is v2: `[0x02][kind][length uint16 BE][text]`, where `kind` is 0 (text) or 1 (code) and is encrypted inside; 4 + 4000 = 4004 ≤ 4096, the blob is still 4137 bytes.
+**State machine**
 
-**Sessions and reload.** Creator and guest receive random 32-byte tokens in request bodies; the server keeps only their SHA-256. `localStorage` holds the session `fivewords-room-v1` with the room address, token, role and expiry; the words are never stored. As soon as the room is full (the guest has joined), the same entry also keeps the room key — the 32-byte `master` in base64url — only for this room and only until the end of its hour; it is deleted when the room is closed or expires, when `status` reports `gone`, and with the "Forget room" button (while the creator is still waiting for the guest, no key is stored: the words are shown once). The master lives in the worker memory and is wiped on leaving, closing or expiry. A return to the room imports the stored key into the worker (`room-restore`) and `status` by token restores the participant's slot, so the words are not needed again; a stored session without a key, an expired one or a `gone` answer is dropped quietly. The words are a one-time invitation: after the guest's `join` the server rejects any further `join` for the room. One device keeps one room: the `fivewords-room-v1` record is single, so entering another room replaces it (the previous room is then lost on this device: the words are a one-time invitation, and after the guest's `join` the server rejects any further `join`).
+- `waiting` → `ready` → `holding` → `ready`…
+- The server keeps at most one encrypted blob: `POST /rooms/:address/fetch` hands it to the recipient, deletes it, marks it delivered and passes the turn in one step, so there is no deadlock — the turn moves on `fetch` even if the recipient then closes the tab.
+- `ack` marks the message read (idempotent): a well-formed request always answers `204` — `seq` outside `1…4294967295` is `400 invalid_request`, and a `seq` that does not match the pending message is a silent no-op (a repeated or late `ack` never changes state).
+- `fetch` is atomic: if the response is lost after the server has processed it, the blob is already gone and the turn is passed — the recipient will not see that message, and the sender stays at «Delivered»; `ack` is retried by the client up to four times and repeated on the next snapshot if the message was shown but not yet marked read (a lost `ack` with the tab closed before the next snapshot leaves the sender at «Delivered»).
+- Either participant may close the room (`close`, always `204`); the other receives `room_closed`. Closing discards a pending blob that the recipient has not fetched yet: the other side receives `room_closed` without the message (the server holds at most one blob, and closing means ending the dialogue now).
+- The lifetime is exactly one hour (`ROOM_TTL_HOURS = 1`).
+- A `wait` that is active at the moment of closing receives `{state:"gone", closed, events:["room_closed"]}` (or `room_expired`), while any later `wait` or `status` for the same token answers only `{state:"gone"}`: the room is deleted on close, and the reason is not stored after that.
 
-**Long-poll and presence.** `POST /rooms/:address/wait` holds up to 25 seconds (inside the existing nginx `proxy_read_timeout 30s`) and returns a full snapshot and events (`peer_joined`, `peer_left`, `message_waiting`, `message_delivered`, `message_read`, `room_closed`, `room_expired`); a `204` timeout is followed by a `status` check, so an event between two long-polls is not lost. The registry also remembers the last snapshot known to each participant (`sent`): on the next `wait` events that happened while the participant was not waiting are returned at once (for example, `message_delivered` and `message_read` if the recipient fetched and acknowledged the message between two long-polls), and a guest receives a message sent before their first `wait`. Presence is a boolean with a grace window of about 35 seconds (`PRESENCE_GRACE_MS`); notifications happen only when the status changes (otherwise every new `wait` would wake the peer's `wait` in a loop), and a dropped connection sends `peer_left` at once. Simultaneous waits are capped: 16 per IP (/64 for IPv6) and `MAX_ROOM_WAITERS` (default 300) in total; above them `wait` answers `429` with `Retry-After: 3` and the client backs off. The snapshot contains no blob and no message kind. One tab per role leads the wait: the page takes an exclusive Web Locks lock (`fivewords-room-lock-v1:<address>:<role>`), a second tab of the same browser with the same role shows the «Комната открыта в другой вкладке» / "The room is open in another tab" screen (`#v-room-busy`) without sending any long-poll, and it takes over automatically when the first tab is closed (the browser releases the lock). If a `wait` is replaced by a newer wait of the same participant anyway (a browser without Web Locks), the registry marks the replaced response `replaced: true` and the client pauses 3–4 seconds before the next `wait` (no ping-pong: previously two tabs produced ~120 requests in 1.5 s and hit the `room_wait` limit).
+**Cryptography**
 
-**API.** `POST /api/v1/rooms` (`{address, verifierHash}` → `201 {token, expiresAt, serverTime}`; `409`, `503`), `/join` (`{proof}`), `/status` (`{token}`), `/wait`, `/send` (`{token, blob}` → `409` on a wrong turn), `/fetch` (4137-byte octets or `204`), `/ack`, `/close`. Strict schemas without type coercion (a one-element array or a string instead of an integer is `400 invalid_request`), canonical base64url, `Cache-Control: no-store`, generic errors; rate limits `room_create` 10/min, `room_join` 30/min, `room_status` 60/min, `room_wait` 120/min, `room_send` 30/min, `room_fetch`/`room_ack`/`room_close` 60/min.
+- The same Argon2id (64 MiB, 3) → `crypto_kdf_derive_from_key` (`SCHEST01`) chain; KDF subkeys: 3 — room address (32 bytes), 4/5 — key bases of the two directions, 6 — proof of knowing the words.
+- Every message key is derived on the fly: `subkey_id = (base << 32) + seq`, where `base` is 4 or 5 and `seq` is the turn number.
+- The server stores `SHA-256(proof)` at creation and compares it in constant time at `join`, so without the words one cannot enter the room even knowing the address.
+- Associated data is `FWROOM01` (8 bytes) + address (32) + direction (1) + seq (4, big-endian); swapping, reordering, reflecting or replaying blobs breaks decryption.
+- The message frame is v2: `[0x02][kind][length uint16 BE][text]`, where `kind` is 0 (text) or 1 (code) and is encrypted inside; 4 + 4000 = 4004 ≤ 4096, the blob is still 4137 bytes.
 
-**Load.** A room in RAM is about 0.5–1 KB; a blob adds 4.2 KB only while it sits on the server; a waiting request is about 0.5–1 KB plus a socket. 5000 rooms ≈ 5–10 MB (≤ ~30 MB with blobs); rooms make no database queries. In idle a waiting client sends about 2.4 requests per minute (≈ 40 req/s for 1000 waiting clients). The narrowest place is nginx `worker_connections 768`: a proxied long-poll takes two connections, about 380 simultaneous waits per worker; Caddy in Docker has no such nginx limit. Details — `docs/SELF_HOST.md` and `docs/DOCKER.md` (section "Load and scaling").
+**Sessions and reload**
+
+- Creator and guest receive random 32-byte tokens in request bodies; the server keeps only their SHA-256.
+- `localStorage` holds the session `fivewords-room-v1` with the room address, token, role and expiry; the words are never stored.
+- As soon as the room is full (the guest has joined), the same entry also keeps the room key — the 32-byte `master` in base64url — only for this room and only until the end of its hour; it is deleted when the room is closed or expires, when `status` reports `gone`, and with the "Forget room" button (while the creator is still waiting for the guest, no key is stored: the words are shown once).
+- The master lives in the worker memory and is wiped on leaving, closing or expiry.
+- A return to the room imports the stored key into the worker (`room-restore`) and `status` by token restores the participant's slot, so the words are not needed again; a stored session without a key, an expired one or a `gone` answer is dropped quietly.
+- The words are a one-time invitation: after the guest's `join` the server rejects any further `join` for the room.
+- One device keeps one room: the `fivewords-room-v1` record is single, so entering another room replaces it (the previous room is then lost on this device: the words are a one-time invitation, and after the guest's `join` the server rejects any further `join`).
+
+**Long-poll and presence**
+
+- `POST /rooms/:address/wait` holds up to 25 seconds (inside the existing nginx `proxy_read_timeout 30s`) and returns a full snapshot and events (`peer_joined`, `peer_left`, `message_waiting`, `message_delivered`, `message_read`, `room_closed`, `room_expired`); a `204` timeout is followed by a `status` check, so an event between two long-polls is not lost.
+- The registry also remembers the last snapshot known to each participant (`sent`): on the next `wait` events that happened while the participant was not waiting are returned at once (for example, `message_delivered` and `message_read` if the recipient fetched and acknowledged the message between two long-polls), and a guest receives a message sent before their first `wait`.
+- Presence is a boolean with a grace window of about 35 seconds (`PRESENCE_GRACE_MS`); notifications happen only when the status changes (otherwise every new `wait` would wake the peer's `wait` in a loop), and a dropped connection sends `peer_left` at once.
+- Simultaneous waits are capped: 16 per IP (/64 for IPv6) and `MAX_ROOM_WAITERS` (default 300) in total; above them `wait` answers `429` with `Retry-After: 3` and the client backs off.
+- The snapshot contains no blob and no message kind.
+- One tab per role leads the wait: the page takes an exclusive Web Locks lock (`fivewords-room-lock-v1:<address>:<role>`), a second tab of the same browser with the same role shows the «Комната открыта в другой вкладке» / "The room is open in another tab" screen (`#v-room-busy`) without sending any long-poll, and it takes over automatically when the first tab is closed (the browser releases the lock).
+- If a `wait` is replaced by a newer wait of the same participant anyway (a browser without Web Locks), the registry marks the replaced response `replaced: true` and the client pauses 3–4 seconds before the next `wait` (no ping-pong: previously two tabs produced ~120 requests in 1.5 s and hit the `room_wait` limit).
+
+**API**
+
+- `POST /api/v1/rooms` (`{address, verifierHash}` → `201 {token, expiresAt, serverTime}`; `409`, `503`), `/join` (`{proof}`), `/status` (`{token}`), `/wait`, `/send` (`{token, blob}` → `409` on a wrong turn), `/fetch` (4137-byte octets or `204`), `/ack`, `/close`.
+- Strict schemas without type coercion (a one-element array or a string instead of an integer is `400 invalid_request`), canonical base64url, `Cache-Control: no-store`, generic errors.
+- Rate limits: `room_create` 10/min, `room_join` 30/min, `room_status` 60/min, `room_wait` 120/min, `room_send` 30/min, `room_fetch`/`room_ack`/`room_close` 60/min.
+
+**Load**
+
+- A room in RAM is about 0.5–1 KB; a blob adds 4.2 KB only while it sits on the server; a waiting request is about 0.5–1 KB plus a socket.
+- 5000 rooms ≈ 5–10 MB (≤ ~30 MB with blobs); rooms make no database queries.
+- In idle a waiting client sends about 2.4 requests per minute (≈ 40 req/s for 1000 waiting clients).
+- The narrowest place is nginx `worker_connections 768`: a proxied long-poll takes two connections, about 380 simultaneous waits per worker; Caddy in Docker has no such nginx limit.
+- Details — `docs/SELF_HOST.md` and `docs/DOCKER.md` (section "Load and scaling").
 
 ## 10. References
 

@@ -4,6 +4,22 @@
 
 The project's design. **Source of truth: `prototype.html`.** Open it on a phone and touch it: that is how the real service should look and move.
 
+**Contents**
+
+- [Package contents](#package-contents)
+- [Rules](#rules)
+- [Brand and icons (11.12.2026)](#brand-and-icons-11122026)
+- [Language switcher (13.12.2026)](#language-switcher-13122026)
+- [Home mode switcher and the Dialogue mode (23.12.2026)](#home-mode-switcher-and-the-dialogue-mode-23122026)
+- [Dialogue room screens](#dialogue-room-screens-v-room--in-prototypehtml)
+- [Wait screen art (23.12.2026)](#wait-screen-art-23122026)
+- [Receiving screen: five slots](#receiving-screen-five-slots)
+- [Supporting the project and the footer](#supporting-the-project-and-the-footer)
+- [Design implementation status (11.12.2026)](#design-implementation-status-11122026)
+- [Device check](#device-check)
+- [PWA](#pwa)
+- [Design acceptance](#design-acceptance)
+
 ## Package contents
 
 | File | What it is |

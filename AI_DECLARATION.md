@@ -14,14 +14,17 @@ Five Words was built by a human — PifagorDev — together with an AI coding as
 
 ## By category
 
-| Area | Level | Notes |
-| --- | --- | --- |
-| Design | Pair | Requirements, scope and cryptography parameters are the author's decisions; the assistant proposed options. |
-| Implementation | Pair | Together: the author set tasks, reviewed and tested; the assistant typed most of the code. |
-| Testing | Pair | Autotests — with the assistant; manual acceptance on devices and VPSes — the author. |
-| Documentation | Pair | README, docs/, THREAT_MODEL, PRIVACY — with the assistant, proofread and edited by the author. |
-| Review | Assisted | Review and acceptance — the author; the assistant also looked at the changes. |
-| Deployment | Pair | install.sh, Docker, nginx, systemd — with the assistant; every clean-VPS install run — the author. |
+- **Design** — Pair. Requirements, scope and cryptography parameters are the author's decisions; the assistant proposed options.
+
+- **Implementation** — Pair. Together: the author set tasks, reviewed and tested; the assistant typed most of the code.
+
+- **Testing** — Pair. Autotests — with the assistant; manual acceptance on devices and VPSes — the author.
+
+- **Documentation** — Pair. README, docs/, THREAT_MODEL, PRIVACY — with the assistant, proofread and edited by the author.
+
+- **Review** — Assisted. Review and acceptance — the author; the assistant also looked at the changes.
+
+- **Deployment** — Pair. install.sh, Docker, nginx, systemd — with the assistant; every clean-VPS install run — the author.
 
 **Levels:** Hint — AI suggested, the human did the task; Assisted — AI did part of the task, the bulk by the human; Pair — roughly half and half; Generated — the human prompted, AI generated.
 

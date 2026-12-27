@@ -43,10 +43,9 @@ Five Words lets you send a password, a key, a config snippet, or any text up to 
 
 ## Two modes
 
-| Mode | What it does | Lifetime |
-| --- | --- | --- |
-| **Note** (default) | One message sealed with five words; the blob is erased on the first read | 1 hour / 24 hours / 7 days |
-| **Dialogue** | An ephemeral room where two people write in turn: one message card at a time, «Sent → Delivered → Read», either participant can close the room | 1 hour, no extension |
+- **Note** (default) — one message sealed with five words; the blob is erased on the first read; lifetime: 1 hour / 24 hours / 7 days.
+
+- **Dialogue** — an ephemeral room where two people write in turn: one message card at a time, «Sent → Delivered → Read», either participant can close the room; lifetime: 1 hour, no extension.
 
 Dialogue is not a messenger: no history, no accounts, no files, no simultaneous messages. The server keeps at most one encrypted blob at a time, in RAM only; rooms are never written to disk or to the database, and an active room ends if the service restarts. A full room is remembered on the participant's device until the end of its hour (the room key in `localStorage`, residual risk R18 in the threat model); the five words are a one-time invitation and are never stored.
 
@@ -86,16 +85,21 @@ Read the full story and principles in **[MANIFESTO.md](MANIFESTO.md)**.
 
 ## What the server sees
 
-| Data | Stored on server | Notes |
-| --- | --- | --- |
-| Your text | **No** | Encrypted in the browser in both modes |
-| Five words | **No** | Never sent to the server |
-| Keys | **No** | Derived in the browser; a full room's key is kept in the browser's `localStorage` on that device until the end of the hour and is not sent to the server |
-| Revoke / session tokens | **No** | Only SHA-256 hashes (note revoke token; room session tokens) |
-| Address | Yes | 32 random bytes derived from the words; a room address lives in RAM only |
-| Encrypted blob | Yes, until expiry / fetch | Always 4137 bytes; a note is erased on the first read; a room holds at most one blob at a time, in RAM, erased when fetched |
-| Timestamps and room state | Yes | Notes: created / expires / read / deleted in MariaDB; rooms: state, presence and timings in RAM only — not on disk, not in the database, not in backups |
-| Request logs | **No** | No access logs, no request logs, no analytics |
+- Your text — **No**; encrypted in the browser in both modes.
+
+- Five words — **No**; never sent to the server.
+
+- Keys — **No**; derived in the browser; a full room's key is kept in the browser's `localStorage` on that device until the end of the hour and is not sent to the server.
+
+- Revoke / session tokens — **No**; only SHA-256 hashes (note revoke token; room session tokens).
+
+- Address — Yes; 32 random bytes derived from the words; a room address lives in RAM only.
+
+- Encrypted blob — Yes, until expiry / fetch; always 4137 bytes; a note is erased on the first read; a room holds at most one blob at a time, in RAM, erased when fetched.
+
+- Timestamps and room state — Yes; notes: created / expires / read / deleted in MariaDB; rooms: state, presence and timings in RAM only — not on disk, not in the database, not in backups.
+
+- Request logs — **No**; no access logs, no request logs, no analytics.
 
 Read more in [PRIVACY.md](PRIVACY.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and the room section of [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -118,7 +122,13 @@ cd fivewords
 ./deploy/docker/up.sh secret.example.com
 ```
 
-`up.sh` detects the mode from ports 80/443. If they are free, it starts the app, MariaDB 11.4, and Caddy, which obtains and renews a Let's Encrypt certificate automatically. If they are busy (an existing reverse proxy), it starts the app and MariaDB only, publishes the app on `127.0.0.1:3000` (or the next free port in 3000–3020), saves ready snippets with your domain filled in to `.fivewords-snippets/`, and prints them for nginx, Caddy, and Traefik — your proxy configuration is never edited; on a host with nginx and certbot, `sudo ./deploy/docker/up.sh secret.example.com --setup-nginx` can also add its own nginx site file automatically (with `nginx -t` and rollback on failure). Secrets are generated once into `.env` (0600) and never printed; data lives in named volumes. Stop with `./deploy/docker/up.sh --down` (add `--volumes` to delete the database and certificates). Full guide and examples: **[docs/DOCKER.md](docs/DOCKER.md)**.
+`up.sh` detects the mode from ports 80/443 and starts the right combination:
+
+- **Ports 80/443 free** — the app, MariaDB 11.4 and Caddy, which obtains and renews a Let's Encrypt certificate automatically.
+- **Ports busy (an existing reverse proxy)** — the app and MariaDB only; the app is published on `127.0.0.1:3000` (or the next free port in 3000–3020), ready snippets with your domain filled in are saved to `.fivewords-snippets/` and printed for nginx, Caddy and Traefik — your proxy configuration is never edited. On a host with nginx and certbot, `sudo ./deploy/docker/up.sh secret.example.com --setup-nginx` can also add its own nginx site file automatically (with `nginx -t` and rollback on failure).
+- **Secrets and data** — secrets are generated once into `.env` (0600) and never printed; data lives in named volumes. Stop with `./deploy/docker/up.sh --down` (add `--volumes` to delete the database and certificates).
+
+Full guide and examples: **[docs/DOCKER.md](docs/DOCKER.md)**.
 
 ### One-command installer (v2.0.1, clean VPS)
 
@@ -128,9 +138,18 @@ Download the installer, verify its SHA-256, and run it:
 curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/install.sh && curl -fsSLO https://github.com/PifagorDev/fivewords/releases/download/v2.0.1/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && sudo bash install.sh
 ```
 
-The interactive installer asks for your domain and an optional Let's Encrypt email, shows a summary, and asks for confirmation before changing anything. It installs Node.js 26.14.0 (pinned and verified by SHA-256), MariaDB 11.4, nginx, a Let's Encrypt certificate, a hardened systemd service, and firewall rules; generates random secrets without printing them; and verifies the site, API, headers, database privileges, and logs. The release archive is downloaded by the installer and verified against a pinned SHA-256. Manage the installation later with `sudo fivewords-install --update` and `sudo fivewords-install --uninstall`. The installer source is [`deploy/install.sh`](deploy/install.sh) — it requires `--source` when run from a source checkout; the pinned release asset does not.
+The interactive installer:
 
-The v2.0.0 installer and Docker deployment were accepted on Ubuntu 22.04 and 24.04 x86_64 (clean install, checks, Docker, 1.2.0 → 2.0.0 upgrade, uninstall); v2.0.1 was accepted on Ubuntu 24.04.5 (clean install, Docker turnkey, 2.0.0 → 2.0.1 upgrade). Ubuntu 26.04, Debian 12 and Debian 13 were tested with v1.2.0 and were not re-run for v2.0.x; on Debian 13 and Ubuntu 26.04 the installer uses MariaDB 11.8 LTS from the distribution repositories. arm64 is supported by the installer but has not been tested yet.
+- asks for your domain and an optional Let's Encrypt email, shows a summary and asks for confirmation before changing anything;
+- installs Node.js 26.14.0 (pinned and verified by SHA-256), MariaDB 11.4, nginx, a Let's Encrypt certificate, a hardened systemd service and firewall rules;
+- generates random secrets without printing them and verifies the site, API, headers, database privileges and logs;
+- downloads the release archive and verifies it against a pinned SHA-256.
+
+Manage the installation later with `sudo fivewords-install --update` and `sudo fivewords-install --uninstall`. The installer source is [`deploy/install.sh`](deploy/install.sh) — it requires `--source` when run from a source checkout; the pinned release asset does not.
+
+The v2.0.0 installer and Docker deployment were accepted on Ubuntu 22.04 and 24.04 x86_64 (clean install, checks, Docker, 1.2.0 → 2.0.0 upgrade, uninstall); v2.0.1 was accepted on Ubuntu 24.04.5 (clean install, Docker turnkey, 2.0.0 → 2.0.1 upgrade).
+
+Ubuntu 26.04, Debian 12 and Debian 13 were tested with v1.2.0 and were not re-run for v2.0.x; on Debian 13 and Ubuntu 26.04 the installer uses MariaDB 11.8 LTS from the distribution repositories. arm64 is supported by the installer but has not been tested yet.
 
 ### Updating from 1.2.0
 
@@ -196,14 +215,17 @@ Requirements: Node.js 22, 24 or 26, MariaDB 11.4+ for integration tests, npm 11+
 
 Five Words is free, ad-free, and has no paid tiers. If it helped you, you can support the project directly — no middlemen, no payment processors. The same addresses are shown in the app and live in [`deploy/donate-config.json`](deploy/donate-config.json); a test verifies they match this README.
 
-| Coin | Network | Address |
-| --- | --- | --- |
-| USDT | TRON (TRC-20) | `TD1yakp8562sTpDhdztpGojHNYNvaSr1r4` |
-| BTC | Bitcoin | `bc1qred9cwzduap64y4tvfcha03mhcnctllrqmlvpk` |
-| GRAM | TON (The Open Network) | `UQBKl3BkWf6ys3Qs_QuS25T-dbM801nVcIsNl3ntaRzkjqSU` |
-| SOL | Solana | `7yBWuZDpYn3aB5qr7oxsa2dbUW9bpEz6upnuJk7n27e9` |
-| XMR | Monero | `83HEjsfZ1kaemndywuFtXMAUSdpBSCmQdH6PFRJgSNKiHgzHqvXPqF6Zdn31kxBkM3hN1C3iD2mMeBVyhUg3xNjCGW1wUS8` |
-| LTC | Litecoin | `ltc1qphu3nsd4stlxt9acm60kpygkw8wysa97una6k8` |
+- USDT — TRON (TRC-20): `TD1yakp8562sTpDhdztpGojHNYNvaSr1r4`
+
+- BTC — Bitcoin: `bc1qred9cwzduap64y4tvfcha03mhcnctllrqmlvpk`
+
+- GRAM — TON (The Open Network): `UQBKl3BkWf6ys3Qs_QuS25T-dbM801nVcIsNl3ntaRzkjqSU`
+
+- SOL — Solana: `7yBWuZDpYn3aB5qr7oxsa2dbUW9bpEz6upnuJk7n27e9`
+
+- XMR — Monero: `83HEjsfZ1kaemndywuFtXMAUSdpBSCmQdH6PFRJgSNKiHgzHqvXPqF6Zdn31kxBkM3hN1C3iD2mMeBVyhUg3xNjCGW1wUS8`
+
+- LTC — Litecoin: `ltc1qphu3nsd4stlxt9acm60kpygkw8wysa97una6k8`
 
 XMR — subaddress Cake Wallet; no payment ID is needed. Addresses are for donations only.
 

@@ -2,9 +2,24 @@
 
 <img src="docs/flags/en.svg" width="18" height="12" alt=""> **English** <img src="docs/flags/ru.svg" width="18" height="12" alt=""> [Русский](PRIVACY.ru.md)
 
-Date: 11.12.2026; updated 23.12.2026. Scope: notes and the Dialogue mode (RU/EN), the official hosted instance. For a self-hosted instance, the operator is whoever installed it; they must publish their own version of this policy.
+Date: 11.12.2026; updated 27.12.2026. Scope: notes and the Dialogue mode (RU/EN), the official hosted instance. For a self-hosted instance, the operator is whoever installed it; they must publish their own version of this policy.
 
 This document describes what data the Five Words service processes, why, and for how long. It is not a legal opinion: a legal review is recommended before a public launch and commercial use.
+
+**Contents**
+
+- [1. In short](#1-in-short)
+- [2. What data is processed](#2-what-data-is-processed)
+- [3. Why](#3-why)
+- [4. Retention](#4-retention)
+- [5. Who data is shared with](#5-who-data-is-shared-with)
+- [6. User rights](#6-user-rights)
+- [7. Children](#7-children)
+- [8. Where data is stored](#8-where-data-is-stored)
+- [9. Policy changes](#9-policy-changes)
+- [10. Contacts](#10-contacts)
+- [11. Self-hosting](#11-self-hosting)
+- [12. Disclaimer](#12-disclaimer)
 
 ## 1. In short
 
@@ -107,4 +122,4 @@ The official instance and domain belong to the project author `PifagorDev`; fork
 
 ## 12. Disclaimer
 
-This document describes the actual behaviour of the code as of 23.12.2026 and is not a legal opinion. A legal review of privacy, donations and public instances is recommended before a public launch.
+This document describes the actual behaviour of the code as of 27.12.2026 and is not a legal opinion. A legal review of privacy, donations and public instances is recommended before a public launch.

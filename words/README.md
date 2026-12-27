@@ -9,10 +9,9 @@ Five words give about 64.6 bits. One site instance is bilingual: the word langua
 
 ## Sources and licences
 
-| List | Sources | Data licence |
-| --- | --- | --- |
-| `ru.txt` | Harrix/Russian-Nouns (MIT) + FrequencyWords (frequencies) | CC BY-SA 4.0 |
-| `en.txt` | English Speller Database / SCOWL 60 (MIT-like) + FrequencyWords en_50k | CC BY-SA 4.0 |
+- `ru.txt` — sources: Harrix/Russian-Nouns (MIT) + FrequencyWords (frequencies); data licence: CC BY-SA 4.0.
+
+- `en.txt` — sources: English Speller Database / SCOWL 60 (MIT-like) + FrequencyWords en_50k; data licence: CC BY-SA 4.0.
 
 - FrequencyWords frequency data is distributed under CC BY-SA 4.0 (repository README); MIT covers the repository code.
 - Derived lists, samples and frequency files are **CC BY-SA 4.0**: `words/LICENSE`. Attribution is in `words/en/README.md` and `words/source/README.md`.

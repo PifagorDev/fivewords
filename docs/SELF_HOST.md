@@ -2,7 +2,17 @@
 
 <img src="flags/en.svg" width="18" height="12" alt=""> **English** <img src="flags/ru.svg" width="18" height="12" alt=""> [Русский](SELF_HOST.ru.md)
 
-Date: 11.12.2026; updated 27.12.2026 (verified on a VPS: Ubuntu 24.04.5, Webdock Essential 2 GB/15 GB; real iPhone iOS 16+ and Android 10+ — no issues; version 2.0.1 keeps the same installation — see "Updating to 2.0.1" in section 10). Status: manual installation is verified on the beta; the `deploy/install.sh` installer completed the full cycle on 15.12.2026 on test VPSes and domains: v1.1.0 on Ubuntu 24.04.4/24.04.5 x86_64 (KVM, 2 GB) — install (including the interactive wizard in a TTY), post-checks, Playwright RU/EN, `--update` 1.0.0 → 1.1.0, idempotent re-run, rollback on a failed `--update`, `--uninstall --keep-db`/`--drop-db`; Debian 12 on a new subdomain with the same full cycle; v1.2.0 on Ubuntu 22.04.5 x86_64 (KVM, 2 GB) — `--dry-run`, non-interactive install from a local archive, post-checks, Playwright RU/EN, `--update` 1.2.0 → 1.2.0, rollback on a failed `--update`, `--uninstall --drop-db`; v1.2.0 on Debian 13 (trixie) x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Debian repositories; v1.2.0 on Ubuntu 24.04.5 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.4 LTS from the official repository; v1.2.0 on Ubuntu 26.04.1 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Ubuntu repositories; arm64 awaits verification.
+Date: 11.12.2026; updated 27.12.2026. Verified on a VPS: Ubuntu 24.04.5, Webdock Essential 2 GB/15 GB; real iPhone iOS 16+ and Android 10+ — no issues; version 2.0.1 keeps the same installation — see "Updating to 2.0.1" in section 10.
+
+Status: manual installation is verified on the beta; the `deploy/install.sh` installer completed the full cycle on 15.12.2026 on test VPSes and domains:
+
+- **v1.1.0**, Ubuntu 24.04.4/24.04.5 x86_64 (KVM, 2 GB) — install (including the interactive wizard in a TTY), post-checks, Playwright RU/EN, `--update` 1.0.0 → 1.1.0, idempotent re-run, rollback on a failed `--update`, `--uninstall --keep-db`/`--drop-db`;
+- **Debian 12** on a new subdomain — the same full cycle;
+- **v1.2.0**, Ubuntu 22.04.5 x86_64 (KVM, 2 GB) — `--dry-run`, non-interactive install from a local archive, post-checks, Playwright RU/EN, `--update` 1.2.0 → 1.2.0, rollback on a failed `--update`, `--uninstall --drop-db`;
+- **v1.2.0**, Debian 13 (trixie) x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Debian repositories;
+- **v1.2.0**, Ubuntu 24.04.5 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.4 LTS from the official repository;
+- **v1.2.0**, Ubuntu 26.04.1 x86_64 (KVM, 2 GB) — the same cycle with MariaDB 11.8 LTS from Ubuntu repositories;
+- **arm64** awaits verification.
 
 An instance is installed bilingual from the start: RU and EN, one `install.sh` and `--default-lang`; the manual steps below remain a fallback and a description of what the installer automates.
 
@@ -22,6 +32,23 @@ Repository files used here:
 
 Passwords and `SERVER_SECRET` are never printed to chat and never committed. They are not in the repository; on the server they live only in `/etc/fivewords/fivewords.env` with `root:root 0600`.
 
+**Contents**
+
+- [0. One-command installer (v2.0)](#0-one-command-installer-v20)
+- [Provider snapshots and backups — warning](#provider-snapshots-and-backups--warning)
+- [1. Check the server](#1-check-the-server)
+- [2. Host: updates, swap, logs, firewall](#2-host-updates-swap-logs-firewall)
+- [3. Node.js 26 LTS (pinned, SHA-256 verified)](#3-nodejs-26-lts-pinned-sha-256-verified)
+- [4. MariaDB 11.4 LTS (11.8 LTS on Debian 13 and Ubuntu 26.04)](#4-mariadb-114-lts-118-lts-on-debian-13-and-ubuntu-2604)
+- [5. Code, application user and database](#5-code-application-user-and-database)
+- [6. Secrets and /etc/fivewords/fivewords.env](#6-secrets-and-etcfivewordsfivewordsenv)
+- [7. systemd](#7-systemd)
+- [8. nginx and HTTPS](#8-nginx-and-https)
+- [9. Beta checklist (stage 6)](#9-beta-checklist-stage-6)
+- [10. Updating and removing](#10-updating-and-removing)
+- [11. v1 limitations](#11-v1-limitations)
+- [12. Load and scaling (Dialogue mode)](#12-load-and-scaling-dialogue-mode)
+
 ## 0. One-command installer (v2.0)
 
 `deploy/install.sh` automates steps 1–8 below and adds checks, rollback and installation management. No `curl | bash`: the script is downloaded, verified by SHA-256 and run as a file.
@@ -40,7 +67,12 @@ sudo bash install.sh --update --source /root/fivewords-2.0.1.tar.gz
 sudo bash install.sh --uninstall --keep-db             # or --drop-db
 ```
 
-With no flags the interactive wizard starts: it asks for the domain and email (with validation and retries), shows a summary after the checks and asks `Start installation? [Y/n]`; on a re-run the domain and email come from the state. The installer's message language is English by default (the repository is English-first); Russian is enabled automatically for a `ru_*` system locale; override with `INSTALL_LANG=en|ru`; colours are disabled via `NO_COLOR=1`. There is no question about the site language: an instance is always bilingual.
+With no flags the interactive wizard starts:
+
+- it asks for the domain and email (with validation and retries), shows a summary after the checks and asks `Start installation? [Y/n]`; on a re-run the domain and email come from the state;
+- the message language is English by default (the repository is English-first); Russian is enabled automatically for a `ru_*` system locale; override with `INSTALL_LANG=en|ru`;
+- colours are disabled via `NO_COLOR=1`;
+- there is no question about the site language: an instance is always bilingual.
 
 | Flag | Purpose |
 | --- | --- |
@@ -55,13 +87,37 @@ With no flags the interactive wizard starts: it asks for the domain and email (w
 | `--certbot-staging` | a test Let's Encrypt staging certificate (debugging only) |
 | `--help`, `--version` | installer help and version |
 
-What is checked before any changes: OS (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13), architecture (x86_64/arm64), systemd and no container, RAM (minimum: the kernel must report at least 1500 MiB; on Webdock Essential "2 GB" the kernel reports ~1672 MiB — normal, with a warning), disk (15+ GB total, 3+ GB free), ports 80/443/3000, no foreign nginx sites, user MariaDB databases or foreign Node.js, DNS (A → the server's IPv4; AAAA with a foreign IPv6 — warning), source availability. If any check fails, installation does not start.
+What is checked before any changes:
 
-What the installation does: `apt update/upgrade`; base packages and `libatomic1`; swap off, core dumps 0, volatile journald; ufw (SSH, 80/443); Node.js **v26.14.0** with a SHA-256 check (x64/arm64); MariaDB 11.4 LTS from the official repository (the vendor's `mariadb_repo_setup` script is downloaded to a private temporary file and verified against the pinned SHA-256 before it is run), or MariaDB 11.8 LTS from Debian repositories on Debian 13 and from Ubuntu repositories on Ubuntu 26.04 (`bind-address=127.0.0.1`, `event_scheduler=ON`, `performance_schema=OFF`); system user `fivewords`; code in `/opt/fivewords` (`root:root`, 755/644, `npm ci --omit=dev`); random `fivewords_<12 hex>`, `fivewords_<8 hex>`, DB password and `SERVER_SECRET` (generated on the server, never printed); `/etc/fivewords/fivewords.env` (`root:root 0600`); `schema.sql` and privileges only `SELECT/INSERT/UPDATE/DELETE` on `<db>.secrets`; `fivewords.service` with hardening; nginx + Let's Encrypt certificate (`certbot certonly --nginx`), final config with HTTP → HTTPS redirect, `server_tokens off`, `access_log off`, `error_log stderr crit`, a deploy hook reloading nginx; checks of the home page, API, HTTPS/HSTS/CSP, locales and word lists, DB privileges, logs, `certbot renew --dry-run`. State — `/etc/fivewords/install.env`; installer copy — `/usr/local/sbin/fivewords-install`.
+- OS (Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13) and architecture (x86_64/arm64), systemd and no container;
+- RAM (minimum: the kernel must report at least 1500 MiB; on Webdock Essential "2 GB" the kernel reports ~1672 MiB — normal, with a warning) and disk (15+ GB total, 3+ GB free);
+- ports 80/443/3000, no foreign nginx sites, user MariaDB databases or foreign Node.js;
+- DNS (A → the server's IPv4; AAAA with a foreign IPv6 — warning) and source availability.
 
-A re-run over our own installation is idempotent: secrets, database and certificate are kept. `--update` stages the new code in `/opt/fivewords.new`, stops the service, swaps the directory (the old one is `/opt/fivewords.prev`), applies `schema.sql` (idempotent) and starts; on failure it restores the previous version and restarts it. `--uninstall` removes the service, unit, nginx site, certificate, `fivewords.env` (shredded), code, installer copy and user; packages (nginx, MariaDB, certbot, ufw), Node.js in `/opt/node` and ufw rules stay. On a re-run `--default-lang` changes only `APP_LANG` in the existing `fivewords.env`. After `--uninstall --keep-db` the database stays on the server, so a new installation first requires deleting it manually (the installer prints the ready command and a warning).
+If any check fails, installation does not start.
 
-On a failure during a clean install a rollback runs: everything created is removed — the service, nginx site, certificate, database and DB user, `fivewords.env`, code, the `fivewords` user, Node.js (if the installer installed it); apt packages stay and a re-run is allowed. In the source `deploy/install.sh` `SOURCE_SHA256` is a zero placeholder: without `--source` such a script honestly refuses to work (fail-closed). In the release `install.sh` asset from the GitHub Release the SHA-256 of the `fivewords-2.0.1.tar.gz` archive is pinned; the script downloads the archive from `SOURCE_URL` and checks its SHA-256.
+What the installation does:
+
+- host: `apt update/upgrade`, base packages and `libatomic1`; swap off, core dumps 0, volatile journald; ufw (SSH, 80/443);
+- Node.js **v26.14.0** with a SHA-256 check (x64/arm64);
+- MariaDB 11.4 LTS from the official repository (the vendor's `mariadb_repo_setup` script is downloaded to a private temporary file and verified against the pinned SHA-256 before it is run), or MariaDB 11.8 LTS from Debian repositories on Debian 13 and from Ubuntu repositories on Ubuntu 26.04 (`bind-address=127.0.0.1`, `event_scheduler=ON`, `performance_schema=OFF`);
+- application: system user `fivewords`; code in `/opt/fivewords` (`root:root`, 755/644, `npm ci --omit=dev`); random `fivewords_<12 hex>`, `fivewords_<8 hex>`, DB password and `SERVER_SECRET` (generated on the server, never printed); `/etc/fivewords/fivewords.env` (`root:root 0600`); `schema.sql` and privileges only `SELECT/INSERT/UPDATE/DELETE` on `<db>.secrets`; `fivewords.service` with hardening;
+- web: nginx + Let's Encrypt certificate (`certbot certonly --nginx`), final config with HTTP → HTTPS redirect, `server_tokens off`, `access_log off`, `error_log stderr crit`, a deploy hook reloading nginx;
+- checks of the home page, API, HTTPS/HSTS/CSP, locales and word lists, DB privileges, logs, `certbot renew --dry-run`.
+
+State — `/etc/fivewords/install.env`; installer copy — `/usr/local/sbin/fivewords-install`.
+
+A re-run over our own installation is idempotent: secrets, database and certificate are kept.
+
+- `--update` stages the new code in `/opt/fivewords.new`, stops the service, swaps the directory (the old one is `/opt/fivewords.prev`), applies `schema.sql` (idempotent) and starts; on failure it restores the previous version and restarts it.
+- `--uninstall` removes the service, unit, nginx site, certificate, `fivewords.env` (shredded), code, installer copy and user; packages (nginx, MariaDB, certbot, ufw), Node.js in `/opt/node` and ufw rules stay.
+- On a re-run `--default-lang` changes only `APP_LANG` in the existing `fivewords.env`.
+- After `--uninstall --keep-db` the database stays on the server, so a new installation first requires deleting it manually (the installer prints the ready command and a warning).
+
+On a failure during a clean install a rollback runs: everything created is removed — the service, nginx site, certificate, database and DB user, `fivewords.env`, code, the `fivewords` user, Node.js (if the installer installed it); apt packages stay and a re-run is allowed.
+
+- In the source `deploy/install.sh` `SOURCE_SHA256` is a zero placeholder: without `--source` such a script honestly refuses to work (fail-closed).
+- In the release `install.sh` asset from the GitHub Release the SHA-256 of the `fivewords-2.0.1.tar.gz` archive is pinned; the script downloads the archive from `SOURCE_URL` and checks its SHA-256.
 
 ## Provider snapshots and backups — warning
 
@@ -380,7 +436,11 @@ Way A updates everything: the application, the nginx site re-rendered from the v
 
 Way B runs the installer code of 1.2.0, so it updates the application only: the nginx site configuration and `/usr/local/sbin/fivewords-install` stay from 1.2.0 (the v1.2.0 template has no ECDHE-only TLS 1.2 list and no JSON answers for nginx's own errors). Do not run `fivewords-install --update` without `--source` afterwards — the old copy is pinned to the v1.2.0 archive and would put 1.2.0 back; finish the move with way A.
 
-Both ways keep `.env`, the certificate, `install.env` and the database; notes created before the update open as usual (the schema and the note API are unchanged). Active Dialogue rooms live in RAM and end on the service restart that is part of the update — the server holds no room data on disk. An `--update` started from the installed copy keeps that copy: the installer inside the release archive carries a zero SHA-256 placeholder (fail-closed) and never replaces the pinned `/usr/local/sbin/fivewords-install`; the installed copy is updated only by a pinned release installer (`install.sh` from the GitHub Release, way A), so moving the copy to a newer release is done by that release's `install.sh --update`, while `fivewords-install --update` updates the application to the release its copy is pinned to. `MAX_ROOMS` (default 5000) or `MAX_ROOM_WAITERS` (default 300) can be added to `/etc/fivewords/fivewords.env` if needed. The v2.0 installer writes `TRUST_PROXY=loopback`; an existing `.env` with `TRUST_PROXY=true` keeps working behind nginx (nginx overwrites `X-Forwarded-For`), but `loopback` is recommended — the app then trusts the header only from the local proxy and takes the rightmost chain address.
+Both ways keep `.env`, the certificate, `install.env` and the database; notes created before the update open as usual (the schema and the note API are unchanged). Active Dialogue rooms live in RAM and end on the service restart that is part of the update — the server holds no room data on disk.
+
+- **The installed copy stays pinned.** An `--update` started from the installed copy keeps that copy: the installer inside the release archive carries a zero SHA-256 placeholder (fail-closed) and never replaces the pinned `/usr/local/sbin/fivewords-install`. The copy is updated only by a pinned release installer (`install.sh` from the GitHub Release, way A): moving the copy to a newer release is done by that release's `install.sh --update`, while `fivewords-install --update` updates the application to the release its copy is pinned to.
+- **Room limits.** `MAX_ROOMS` (default 5000) or `MAX_ROOM_WAITERS` (default 300) can be added to `/etc/fivewords/fivewords.env` if needed.
+- **Proxy trust.** The v2.0 installer writes `TRUST_PROXY=loopback`; an existing `.env` with `TRUST_PROXY=true` keeps working behind nginx (nginx overwrites `X-Forwarded-For`), but `loopback` is recommended — the app then trusts the header only from the local proxy and takes the rightmost chain address.
 
 Manual update:
 
